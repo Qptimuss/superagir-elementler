@@ -130,6 +130,23 @@ details p { margin-top: 9px; }
 .shape-lab .filters label { min-width: 0; }
 .shape-lab .filters select { max-width: 100%; }
 .relativity-lab { scroll-margin-top: 18px; }
+.step-body { padding: 8px 16px 12px; }
+.step-counter { margin-bottom: 6px; color: var(--purple); font-size: .85rem; font-weight: 700; }
+.step-explanation p { margin-top: 5px; }
+.step-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.step-body small { display: block; margin-top: 10px; color: var(--muted); }
+.atom-layout { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(245px, 1fr); gap: 16px; align-items: start; margin-top: 25px; }
+.atom-model, .atom-record { min-width: 0; }
+.atom-filters { margin-top: 0; }
+.atom-filters label { min-width: 0; }
+.atom-filters select { max-width: 100%; }
+.atom-record { overflow-wrap: anywhere; }
+.element-heading { display: flex; align-items: center; gap: 13px; }
+.element-heading h2 { font-size: clamp(1.45rem, 3vw, 2.2rem); }
+.element-heading p { color: var(--muted); }
+.element-symbol { display: grid; place-items: center; padding: 4px; min-width: 55px; min-height: 55px; border-radius: 9px; background: var(--violet); color: var(--purple); font-weight: 800; }
+.atom-swatch { width: .8rem; height: .8rem; border-radius: 50%; }
+.atom-controls label { max-width: 220px; }
 .legend { color: var(--muted); font-size: .84rem; margin-block: 9px; align-items: center; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 15px; height: 4px; display: inline-block; background: var(--purple); }
@@ -175,6 +192,7 @@ dd { margin: 3px 0 0; overflow-wrap: anywhere; }
 .block-tiles.g a { color: #7c2857; background: #f7e4ee; }
 .not-found { padding-block: 60px; }
 @media (max-width: 850px) {
+  .atom-layout { grid-template-columns: minmax(0, 1fr); }
   .container { width: calc(100% - 40px); }
   .chapter { grid-template-columns: 140px 1fr; gap: 13px; }
   .hero { gap: 20px; }
@@ -199,6 +217,10 @@ dd { margin: 3px 0 0; overflow-wrap: anywhere; }
   .shape-lab .filters select { width: 100%; min-width: 0; }
   .shape-controls label { max-width: none; }
   .shape-controls .quick-actions { gap: 7px; }
+  .atom-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .atom-filters label:first-child { grid-column: 1 / -1; }
+  .atom-filters select { width: 100%; min-width: 0; }
+  .atom-controls label { max-width: none; }
   .panel { padding: 13px; }
   .site-footer .container { flex-wrap: wrap; gap: 9px 14px; }
   .chart-swipe { display: block; }

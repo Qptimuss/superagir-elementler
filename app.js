@@ -2,6 +2,8 @@ import { chapters, lessons, sources, startingPoints } from './lessons.js';
 import { mountLab, mountPlate, orbitals } from './orbitals.js';
 import { mountData } from './data-view.js';
 import { mountShapes, shapesMarkup } from './orbital-shapes.js';
+import { mountAtom } from './atom-view.js';
+import { lessonActivity, mountActivity } from './lesson-labs.js';
 
 const main = document.querySelector('main');
 const order = (i) => String(i + 1).padStart(2, '0');
@@ -45,22 +47,6 @@ function home() {
 }
 
 const diagrams = {
-  spin: `<svg class="diagram" viewBox="0 0 390 218" role="img" aria-label="Şematik enerji diyagramı. p düzeyi, daha düşük enerjili p bir bölü iki ve daha yüksek enerjili p üç bölü iki olarak ayrılıyor.">
-    <path d="M41 183V31l-5 8m5-8 5 8" fill="none" stroke="#62548a"/>
-    <path d="M78 108h82m116-53h80m-80 106h80" fill="none" stroke="#5233b5" stroke-width="3"/>
-    <path d="M160 108l116-53m-116 53 116 53" fill="none" stroke="#8e7fb6" stroke-dasharray="5 5"/>
-    <text x="119" y="98" text-anchor="middle">p</text><text x="314" y="45" text-anchor="middle">p₃/₂</text>
-    <text x="314" y="151" text-anchor="middle">p₁/₂</text><text x="16" y="115" transform="rotate(-90 16 115)">Enerji</text>
-    <text x="121" y="198" text-anchor="middle">Ayrılma öncesi</text><text x="308" y="198" text-anchor="middle">Ayrılmış düzeyler</text>
-  </svg>`,
-  island: `<svg class="diagram" viewBox="0 0 390 218" role="img" aria-label="Şematik proton ve nötron haritası. Nötron sayısı 184 yakınındaki tahmin alanı kesik çizgiyle işaretli.">
-    <defs><pattern id="map-grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="#cec1ed"/></pattern></defs>
-    <path d="M48 20V181H362" fill="none" stroke="#62548a"/><rect x="49" y="20" width="300" height="160" fill="url(#map-grid)"/>
-    <ellipse cx="264" cy="77" rx="68" ry="38" fill="#ded3fb" stroke="#5233b5" stroke-dasharray="5 4"/>
-    <path d="M264 26v155" stroke="#5233b5" stroke-dasharray="3 5"/>
-    <text x="264" y="80" text-anchor="middle">Tahmin bölgesi</text><text x="264" y="196" text-anchor="middle">184</text>
-    <text x="196" y="211" text-anchor="middle">Nötron sayısı (N)</text><text x="15" y="112" transform="rotate(-90 15 112)">Proton sayısı (Z)</text>
-  </svg>`,
   limit: `<svg class="diagram" viewBox="0 0 390 218" role="img" aria-label="Şematik enerji grafiğinde 1s düzeyi Z yaklaşık 172–173 iken negatif enerji sürekliliğine giriyor.">
     <path d="M42 20V174H362" fill="none" stroke="#62548a"/><rect x="43" y="131" width="318" height="42" fill="#ddd1f8"/>
     <path d="M43 131h318M287 132v41" stroke="#5233b5" stroke-dasharray="5 5"/>
@@ -73,10 +59,11 @@ const diagrams = {
 
 function lessonPage(index) {
   const l = lessons[index];
-  const content = l.orbital
+  const activity = lessonActivity(l.id);
+  const content = activity || (l.orbital
     ? `<div class="plates"><canvas id="lesson-plate" role="img" aria-label="Orbitalin relativistik ve relativistik olmayan temsilleri"></canvas></div>
        <div class="figure-labels"><span>Relativistik olmayan</span><span>Relativistik</span></div>`
-    : diagrams[l.diagram] || `<ol class="figure-steps">${l.visual[1].map((label) => `<li>${label}</li>`).join('')}</ol>`;
+    : diagrams[l.diagram] || `<ol class="figure-steps">${l.visual[1].map((label) => `<li>${label}</li>`).join('')}</ol>`);
   main.innerHTML = `<article class="page container">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Ders ${index + 1} / ${lessons.length}</span></div>
     <header class="page-head"><h1>${l.title}</h1><p>${l.intro}</p></header>
@@ -94,7 +81,8 @@ function lessonPage(index) {
       <a class="button primary" href="${index < lessons.length - 1 ? lessonURL(index + 1) : '#/veri'}">${index < lessons.length - 1 ? 'Sonraki ders' : 'Veri Keşfi'} →</a>
     </nav>
   </article>`;
-  if (l.orbital) return mountPlate(main.querySelector('#lesson-plate'), l.orbital);
+  if (activity) mountActivity(main, l.id);
+  else if (l.orbital) return mountPlate(main.querySelector('#lesson-plate'), l.orbital);
 }
 
 function labPage(type) {
@@ -102,6 +90,7 @@ function labPage(type) {
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Orbital Laboratuvarı</span></div>
     <header class="page-head"><h1>Orbital Laboratuvarı</h1><p>Önce orbitallerin şekillerine bak, sonra güçlü çekirdek çekiminin dağılımı nasıl değiştirebildiğini incele.</p></header>
     <button type="button" class="lesson-link" id="jump-compare">Büzülme ve genişlemeyi karşılaştır ↓</button>
+    <a class="button lesson-link" href="#/atom">Orbitalleri bir atomda gör →</a>
     ${shapesMarkup()}
     <section class="relativity-lab" aria-labelledby="relativity-title">
     <h2 id="relativity-title" tabindex="-1">Büzülme ve genişleme</h2>
@@ -159,7 +148,7 @@ function render() {
   cleanup = undefined;
   const [page, arg, id, other] = location.hash.slice(2).split('/');
   const index = lessons.findIndex((l) => l.id === arg);
-  const navKey = page === 'laboratuvar' ? 'lab' : page === 'veri' ? 'data' : ['', 'ders'].includes(page) ? 'home' : '';
+  const navKey = page === 'laboratuvar' ? 'lab' : page === 'veri' ? 'data' : page === 'atom' ? 'atom' : ['', 'ders'].includes(page) ? 'home' : '';
   document.querySelectorAll('[data-nav]').forEach((link) => {
     if (link.dataset.nav === navKey) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
@@ -167,12 +156,13 @@ function render() {
   if (!page) cleanup = home();
   else if (page === 'ders' && index >= 0) cleanup = lessonPage(index);
   else if (page === 'laboratuvar') cleanup = labPage(Object.hasOwn(orbitals, arg) ? arg : 's');
+  else if (page === 'atom') cleanup = mountAtom(main, arg);
   else if (page === 'veri') mountData(main, arg, id, other);
   else if (page === 'kaynaklar') sourcePage();
   else main.innerHTML = '<div class="container not-found"><h1>Sayfa bulunamadı</h1><a href="#/">Konulara dön</a></div>';
   document.title = main.querySelector('h1').textContent + ' · Orbital Atlas';
   if (!first) {
-    const replacement = ['orbital-type', 'compare-a', 'compare-b'].includes(activeField) && document.getElementById(activeField);
+    const replacement = ['orbital-type', 'atom-select', 'compare-a', 'compare-b'].includes(activeField) && document.getElementById(activeField);
     if (replacement) replacement.focus({ preventScroll: true });
     else {
       window.scrollTo(0, 0);

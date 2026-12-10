@@ -16,17 +16,19 @@ export const families = {
 };
 
 const names = {s: 'Küre', p: 'İki lob', d: 'Dört lob veya iki lob ve halka', f: 'Loblar ve bazı biçimlerde halkalar', g: 'Daha çok açısal düğüm ve lob'};
-const positions = 64;
-const bands = 36;
 const meshCache = new Map();
+const atomMeshCache = new Map();
 
 function direction(z, phi) {
   const r = Math.sqrt(Math.max(0, 1-z*z));
   return [r*Math.cos(phi), r*Math.sin(phi), z];
 }
 
-function model(evaluate, degree) {
-  if (meshCache.has(evaluate)) return meshCache.get(evaluate);
+export function model(evaluate, degree, compact = false) {
+  const cache = compact ? atomMeshCache : meshCache;
+  if (cache.has(evaluate)) return cache.get(evaluate);
+  const positions = compact ? 28 : 64;
+  const bands = compact ? 16 : 36;
   let max = 0;
   const vertices = Array.from({length: bands+1}, (_, j) =>
     Array.from({length: positions}, (_, i) => {
@@ -59,7 +61,7 @@ function model(evaluate, degree) {
   let seed = 15272;
   const random = () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)+1)/4294967297;
   const dots = [];
-  while (dots.length < 3200) {
+  while (dots.length < (compact ? 1050 : 3200)) {
     const unit = direction(2*random()-1, 2*Math.PI*random());
     if (random() > (evaluate(...unit)/(max*1.03))**2) continue;
     const power = 3+2*degree;
@@ -68,7 +70,7 @@ function model(evaluate, degree) {
     dots.push(unit.map(n => n*radius));
   }
   const geometry = {faces, dots};
-  meshCache.set(evaluate, geometry);
+  cache.set(evaluate, geometry);
   return geometry;
 }
 
