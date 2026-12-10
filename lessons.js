@@ -14,12 +14,25 @@ export const sources = {
 
 export const chapters = ['Atom ve orbitaller', 'Çekirdek ve sınırlar', 'Periyodik tabloyu genişletmek'];
 
+export const startingPoints = {
+  modeller: ['Önce atomu tanı', 'Atomun merkezinde çekirdek bulunur. Çekirdeğin içinde pozitif yüklü protonlar ve yüksüz nötronlar vardır. Negatif yüklü elektronlar çekirdeğin çevresinde bulunabilir. Örneğin oksijenin atom numarası 8’dir. Her oksijen çekirdeğinde 8 proton, nötr oksijen atomunda 8 elektron bulunur. Bir atom elektron kaybederse pozitif yüklü bir iyona dönüşür.'],
+  'relativistik-etkiler': ['Görelilik burada ne demek?', 'Günlük hızlarda basit hareket kuralları işe yarar. Hız ışık hızının önemli bir bölümüne ulaştığında enerji ile hareket arasındaki ilişkiyi özel görelilikle hesaplarız. Ağır atomlarda bu düzeltme önem kazanır. Enerji düzeyi bir elektronun alabileceği enerji değerlerinden biridir. Düşük enerji düzeyindeki elektronu koparmak genellikle daha zordur.'],
+  'dogrudan-etki': ['Bir orbitalin küçüldüğünü nasıl anlarız?', 'Ölçüm yapılmadan önce elektronun nerede bulunabileceğini bir olasılık dağılımıyla anlatırız. Nokta bulutundaki sık bölgeler daha olası konumlardır. Laboratuvarda iki dağılım aynı ölçekte çizilir. Sağdaki bulut merkeze daha yakın görünüyorsa buna büzülme deriz.'],
+  'dolayli-etki': ['İç ve dış elektronlar', 'Bir atomda bazı elektronlar genellikle çekirdeğe yakın, bazıları daha uzakta bulunur. Bir dış elektrona iki etki birlikte ulaşır. Pozitif çekirdek onu çeker, negatif iç elektronlar onu iter. Bu iki etki birlikte dış elektronun hissettiği çekimi belirler.'],
+  'dirac-fock': ['Bu hesap hangi soruyu çözer?', 'Örneğin bir elektron 8s ve 7d seçeneklerinden hangisinde daha düşük enerjiye sahip olur? Diğer elektronların konumları da cevabı etkiler. Her elektronu ve tüm etkileşimlerini tek seferde çözmek zor olduğundan, yöntem bu etkileşimleri adım adım yaklaşık olarak hesaplar.'],
+  'kararlilik-adasi': ['Önce element ve izotop farkı', 'Karbon-12 de karbon-14 de 6 proton taşır. Karbon-12’nin 6, karbon-14’ün 8 nötronu vardır. Bu yüzden aynı elementin iki izotopudurlar. Radyoaktif bozunma, bir çekirdeğin kendiliğinden dönüşmesidir. Örneğin yarı ömrü 1 saat olan 1000 benzer çekirdekten bir saat sonra ortalama 500 kadarı bozunmadan kalır.'],
+  uretim: ['Atomu üretmek için neyi değiştirmeliyiz?', 'Bir elementin kimliğini çekirdeğindeki proton sayısı belirler. Yeni bir element üretmek için yeni bir çekirdek oluşturulur. İki çekirdeğin birleşmesine füzyon, ağır bir çekirdeğin daha küçük parçalara ayrılmasına fisyon denir.'],
+  z172: ['Buradaki sınır neyin sınırı?', 'Z proton sayısıdır. Z büyüdükçe çekirdeğin pozitif yükü ve elektrona uyguladığı çekim artar. 1s, en içteki elektron düzeyidir. Grafikte yatay yönde proton sayısı, dikey yönde elektron enerjisi değişir. Eğrinin aşağı inmesi, 1s enerjisinin düştüğünü gösterir.'],
+  bloklar: ['Bir satırı birlikte okuyalım', 'Z=121 için [Og] 8s² 8p₁/₂¹ yazıyor. [Og], içteki 118 elektronun dizilimini kısaltır. Üstteki ² ve ¹, yanlarında yazan alt düzeylerde sırasıyla iki ve bir elektron olduğunu söyler. Böylece toplam 118 + 2 + 1 = 121 elektron olur.'],
+  'grup-benzerligi': ['Bir gruptaki elementler neden benzer?', 'Periyodik tablonun aynı sütunundaki elementlerin dış elektron dizilimleri çoğu zaman benzerdir. Bağ oluşumunda çoğunlukla dış elektronlar rol oynadığı için benzer tepkimeler bekleriz. İyonlaşma enerjisi ilk elektronu koparmak için gereken enerjidir. Uçuculuk, bir maddenin gaz hâline geçme eğilimini anlatır.'],
+};
+
 export const lessons = [
   {
     id: 'modeller', chapter: 0, title: 'Seaborg ve Pyykkö modelleri', icon: 'grid',
     intro: 'Periyodik tablonun nereye kadar uzanabileceği, elektronların hangi orbitalleri doldurduğuna bağlıdır.',
     sections: [
-      ['Tabloyu nasıl okuruz?', 'Atom numarası Z, çekirdekteki proton sayısıdır. Nötr bir atomun elektron sayısı da Z’dir. Elektron dizilimi bu elektronların hangi alt kabuklarda bulunduğunu özetler. Orbital ise bir elektronun uzaydaki olasılık dağılımını tanımlayan kuantum durumudur.'],
+      ['Elektronlar nasıl gruplandırılır?', 'Elektronları önce kabuklara, sonra alt kabuklara ayırırız. Örneğin 2p’deki 2 kabuğu, p ise alt kabuk türünü gösterir. Bir alt kabuk bir veya daha fazla orbital içerir. Orbital, bir elektronun nerede bulunabileceğini hesaplamak için kullanılan bir modeldir. Her orbital en fazla iki elektron alır. Elektron dizilimi, bu gruplarda kaç elektron bulunduğunu yazar.'],
       ['İki genişletme önerisi', 'Periyodik tablonun satırlarına periyot, sütunlarına grup denir. s, p, d, f ve g blokları alt kabuklarla ilişkilidir. Seaborg, bilinen tablonun ötesinde 5g ve 6f alt kabuklarının dolacağı bir süperaktinit serisi önerdi. Pyykkö, atom ve iyon hesaplarından yararlanarak 172’ye kadar farklı bir yerleşim geliştirdi.'],
     ],
     visual: ['İki tablo, iki yaklaşım', ['Seaborg · Süperaktinit serisi', 'Pyykkö · Atom ve iyon hesapları', 'Ortak soru · Yeni element hangi gruba benzer?']],
@@ -32,7 +45,7 @@ export const lessons = [
     intro: 'Çekirdek yükü büyüdükçe özellikle çekirdeğe yakın elektronların davranışını açıklamak için özel görelilik gerekir.',
     sections: [
       ['Yük neden önemli?', 'Daha çok proton, elektrona uygulanan elektrostatik çekimi artırır. Çekirdek çevresinde elektronun momentumunun büyümesiyle relativistik katkılar belirginleşir. Bu katkılar orbital boyutlarını ve enerji sırasını değiştirebilir.'],
-      ['p düzeyi neden ayrılır?', 'Elektronun spin açısal momentumu ile orbital açısal momentumu birbirine bağlanır. Bu etkileşim p₁/₂ ve p₃/₂ alt düzeylerini farklı enerjilere taşır. Büyük bir ayrılma, hangi elektronların bağ yapmaya uygun olduğunu değiştirebilir.'],
+      ['p düzeyi neden ayrılır?', 'Spin, elektronun kendine ait bir kuantum özelliğidir. Elektronun bulunduğu orbitalin de açısal momentum adı verilen bir özelliği vardır. İkisi birlikte enerjiye etki eder. Buna spin-yörünge etkileşimi denir. p₁/₂ ve p₃/₂ aynı p alt kabuğunun bu nedenle farklı enerjiye sahip iki parçasıdır.'],
     ],
     visual: ['Spin-yörünge ayrılması · şematik'], diagram: 'spin',
     detail: 'p orbitalleri için yörüngesel açısal momentum kuantum sayısı ℓ=1’dir. Elektron spini s=½ ile birleşince toplam j, ½ veya 3/2 olur. Kapasiteleri sırasıyla 2 ve 4’tür.',
@@ -67,7 +80,7 @@ export const lessons = [
     id: 'dirac-fock', chapter: 0, title: 'Dirac–Fock hesaplamaları', icon: 'loop',
     intro: 'Dirac–Fock yöntemi göreliliği ve elektronların birbirini nasıl etkilediğini aynı atom modeline taşır.',
     sections: [
-      ['İki fikir birleşiyor', 'Dirac denklemi tek elektronun relativistik davranışını tanımlar. Çok elektronlu bir atomda her elektron, çekirdek ile diğer elektronların oluşturduğu ortalama alan içinde ele alınır. Fock yaklaşımı aynı tür elektronların değiş-tokuş etkisini de hesaba katar.'],
+      ['İki fikir birleşiyor', 'Dirac denklemi, bir elektronun davranışını göreliliği dahil ederek hesaplar. Çok elektronlu atomda diğer elektronların toplam etkisini bir ortalama alanla, yani çekim ve itmelerin özetlendiği bir modelle gösteririz. Fock yaklaşımı ayrıca elektronların birbirinden ayırt edilememesinin hesap üzerindeki sonucunu da içerir. Buna değiş-tokuş etkisi denir.'],
       ['Hesap nasıl ilerler?', 'İlk orbital tahminiyle ortalama alan oluşturulur. Bu alanda denklemler çözülür, orbitaller güncellenir ve yeni alan hesaplanır. Değişim yeterince küçülünce enerji düzeyleri ve olası dizilimler karşılaştırılır.'],
     ],
     visual: ['Kendiyle tutarlı alan', ['İlk orbital tahmini', 'Ortalama alanı hesapla', 'Orbitalleri güncelle', 'Değişim küçükse sonucu kaydet']],
@@ -104,7 +117,7 @@ export const lessons = [
     intro: 'Periyodik tablo önerisinin kapsamı ile relativistik atom modelindeki kritik eşik iki ayrı kavramdır.',
     sections: [
       ['172 nereden geliyor?', 'Pyykkö’nün önerisi 172’ye kadar uzanır. Sonlu boyutlu bir çekirdeğin elektrik alanını kullanan relativistik modellerde 1s enerji düzeyi yaklaşık Z=172–173 civarında negatif enerji sürekliliğinin sınırına ulaşabilir.'],
-      ['Eşikte fizik nasıl değişir?', 'Elektronun en düşük düzeyi çok şiddetli elektrik alanında olağan bağlı durum tanımının dışına çıkar. Bu bölgede kuantum elektrodinamiği gerekir. Kritik değer çekirdek boyutu ve model kabulleriyle değişir. Çekirdeğin oluşup oluşmayacağı veya yarı ömrü ayrı nükleer hesaplar gerektirir.'],
+      ['Eşikte fizik nasıl değişir?', 'Atom içinde bağlı bir elektronun enerjisi belli düzeylerden birindedir. Dirac denkleminde, enerjinin tek tek basamaklar yerine aralıksız değerler aldığı bir alt bölge de vardır. Buna negatif enerji sürekliliği denir. 1s bu sınıra erişince modeli, ışık ve yüklü parçacıkların kuantum düzeyindeki etkileşimini inceleyen kuantum elektrodinamiğiyle tamamlamak gerekir. Eşiğin yeri kullanılan çekirdek modeline bağlıdır.'],
     ],
     visual: ['1s düzeyi ve kritik eşik · şematik'], diagram: 'limit',
     detail: 'Enerjinin işaretine durgun kütle enerjisi dahil edildiğinde alt sürekliliğin kenarı E = −mₑc² olur. Şema bir enerji hesabından sayısal değer üretmez.',

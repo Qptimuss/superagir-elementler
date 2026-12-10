@@ -1,6 +1,7 @@
-import { chapters, lessons, sources } from './lessons.js';
+import { chapters, lessons, sources, startingPoints } from './lessons.js';
 import { mountLab, mountPlate, orbitals } from './orbitals.js';
 import { mountData } from './data-view.js';
+import { mountShapes, shapesMarkup } from './orbital-shapes.js';
 
 const main = document.querySelector('main');
 const order = (i) => String(i + 1).padStart(2, '0');
@@ -80,7 +81,7 @@ function lessonPage(index) {
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Ders ${index + 1} / ${lessons.length}</span></div>
     <header class="page-head"><h1>${l.title}</h1><p>${l.intro}</p></header>
     <div class="lesson-layout"><div class="lesson-copy">
-      ${l.sections.map(([title, copy]) => `<section><h2>${title}</h2><p>${copy}</p></section>`).join('')}
+      ${[startingPoints[l.id], ...l.sections].map(([title, copy]) => `<section><h2>${title}</h2><p>${copy}</p></section>`).join('')}
       <details class="plain-details"><summary>Biraz daha derine in</summary><p>${l.detail}</p></details>
       <section class="question"><h2>Düşün ve yanıtla</h2><p>${l.question[0]}</p><details><summary>Örnek yanıt</summary><p>${l.question[1]}</p></details></section>
       <details class="refs"><summary>Dersin kaynakları</summary><ul>${l.refs.map(sourceItem).join('')}</ul></details>
@@ -99,7 +100,12 @@ function lessonPage(index) {
 function labPage(type) {
   main.innerHTML = `<div class="container page">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Orbital Laboratuvarı</span></div>
-    <header class="page-head"><h1>Orbital Laboratuvarı</h1><p>Bir orbital seç. Aynı ölçekteki iki olasılık bulutunu ve çekirdekten uzaklık eğrilerini karşılaştır.</p></header>
+    <header class="page-head"><h1>Orbital Laboratuvarı</h1><p>Önce orbitallerin şekillerine bak, sonra güçlü çekirdek çekiminin dağılımı nasıl değiştirebildiğini incele.</p></header>
+    <button type="button" class="lesson-link" id="jump-compare">Büzülme ve genişlemeyi karşılaştır ↓</button>
+    ${shapesMarkup()}
+    <section class="relativity-lab" aria-labelledby="relativity-title">
+    <h2 id="relativity-title" tabindex="-1">Büzülme ve genişleme</h2>
+    <p class="note">İki çizim aynı ölçeği kullanır. Soldaki, görelilik hesaba katılmadığında kullanılan temsildir. Sağdaki, görelilik dahil edildiğinde dağılımın nasıl değişebileceğini gösterir. Buradaki p₁/₂ ve p₃/₂ adları enerji düzeylerini ayırır. Yukarıdaki pₓ, pᵧ ve p𝓏 adları ise şeklin uzaydaki yönünü belirtir.</p>
     <div class="lab-toolbar">
       <label class="field">Orbital<select id="orbital-type">${Object.entries(orbitals).map(([key, [label]]) => `<option value="${key}" ${key === type ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
       <label class="field">Görünüm<select id="view-mode"><option value="3d">3B bulut ve eğri</option><option value="2d">Yalnızca 2B eğri</option></select></label>
@@ -113,16 +119,25 @@ function labPage(type) {
       <label class="field grow">Geçiş<input id="orbital-progress" type="range" min="0" max="100" value="100"></label>
       <label class="field grow">Yakınlaştırma<input id="zoom" type="range" min="55" max="160" value="100"></label>
     </div>
-    <section class="panel radial"><h2>Radyal olasılık</h2>
+    <section class="panel radial"><h3>Çekirdekten uzaklığa göre olasılık</h3>
+      <p class="note">Yatay eksende sağa doğru gittikçe çekirdekten uzaklaşırsın. Eğrinin tepesi, elektronun en çok hangi uzaklık civarında bulunabileceğini gösterir. Tepe sola kayarsa dağılım çekirdeğe yaklaşır.</p>
       <div class="legend"><span><i class="swatch"></i> Relativistik olmayan</span><span><i class="swatch theory"></i> Relativistik · kesik çizgi</span></div>
       <div id="radial-chart"></div><p id="orbital-explanation" class="note"></p>
       <p class="note">Eğri ve bulut öğretim amaçlı temsillerdir. Ölçek değişimi örnek amaçlıdır. Noktalar elektron bulma olasılığını gösterir.</p>
-    </section>
+    </section></section>
     <div class="quick-actions lesson-link"><a class="button" href="#/ders/${['d', 'f'].includes(type) ? 'dolayli-etki' : 'dogrudan-etki'}">İlgili derse git</a>
       <a class="button" href="#/veri/karsilastir/82/114">Pb ve Fl verilerini karşılaştır →</a></div>
   </div>`;
+  main.querySelector('#jump-compare').addEventListener('click', () => {
+    const heading = main.querySelector('#relativity-title');
+    heading.focus();
+    heading.scrollIntoView();
+  });
   main.querySelector('#orbital-type').addEventListener('change', (e) => { location.hash = '#/laboratuvar/' + e.target.value; });
-  return mountLab(main, type);
+  const cleanShapes = mountShapes(main);
+  const cleanLab = mountLab(main, type);
+  if (location.hash.split('/')[2]) requestAnimationFrame(() => main.querySelector('#relativity-title')?.scrollIntoView());
+  return () => { cleanLab(); cleanShapes(); };
 }
 
 function sourcePage() {

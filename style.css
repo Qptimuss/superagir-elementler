@@ -119,6 +119,17 @@ details p { margin-top: 9px; }
 .interactive:focus-visible { outline-offset: -4px; outline-color: var(--cyan); }
 .note { color: var(--muted); font-size: .91rem; margin-block: 12px; max-width: 78ch; }
 .radial { max-width: 680px; margin-top: 24px; }
+.shape-lab { margin-block: 24px 34px; }
+.shape-stage { border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at center,#392963,var(--night) 74%); }
+.shape-stage canvas { display: block; width: 100%; height: clamp(270px, 46vw, 470px); touch-action: none; cursor: grab; }
+.shape-stage canvas:active { cursor: grabbing; }
+.shape-stage canvas:focus-visible { outline-offset: -4px; outline-color: var(--cyan); }
+.shape-controls { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.shape-controls button { min-width: 44px; padding-inline: 10px; }
+.shape-controls label { flex: 1 1 135px; max-width: 280px; }
+.shape-lab .filters label { min-width: 0; }
+.shape-lab .filters select { max-width: 100%; }
+.relativity-lab { scroll-margin-top: 18px; }
 .legend { color: var(--muted); font-size: .84rem; margin-block: 9px; align-items: center; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 15px; height: 4px; display: inline-block; background: var(--purple); }
@@ -135,6 +146,8 @@ details p { margin-top: 9px; }
 .chart-svg a:focus-visible > :first-of-type, .chart-svg a:hover > :first-of-type { stroke: var(--night); stroke-width: 3px; }
 .chart-svg a .hit { fill: transparent; }
 .chart-readout { min-height: 1.55em; margin-top: 6px; font-size: .9rem; color: var(--muted); }
+.chart-swipe { display: none; }
+#energy-chart { max-width: 100%; overflow-x: auto; }
 .scroll-table { overflow: auto; max-width: 100%; margin-top: 12px; }
 .scroll-table:focus-visible { outline-offset: -3px; }
 table { border-collapse: collapse; width: 100%; text-align: left; background: var(--white); font-size: .9rem; }
@@ -181,10 +194,16 @@ dd { margin: 3px 0 0; overflow-wrap: anywhere; }
   .page { padding-top: 22px; }
   .lesson-layout { gap: 15px; margin-top: 21px; }
   .lab-cards { gap: 6px; }
-  .lab-cards figcaption { padding: 7px; font-size: .73rem; }
+  .lab-cards figcaption { padding: 8px; font-size: .82rem; }
+  .shape-lab .filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .shape-lab .filters select { width: 100%; min-width: 0; }
+  .shape-controls label { max-width: none; }
+  .shape-controls .quick-actions { gap: 7px; }
   .panel { padding: 13px; }
   .site-footer .container { flex-wrap: wrap; gap: 9px 14px; }
-  .chart-svg text { font-size: 15px; }
+  .chart-swipe { display: block; }
+  #energy-chart .chart-svg { min-width: 650px; }
+  .radial .chart-svg text { font-size: 21px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .button, button, .lesson-card { transition: background-color .15s, border-color .15s; }

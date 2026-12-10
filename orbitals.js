@@ -1,5 +1,5 @@
 export const orbitals = {
-  s: ['s', 0, .69, 's dağılımı çekirdeğe yaklaşır. Sağdaki eğrinin tepe noktası daha küçük uzaklıktadır.'],
+  s: ['s', 0, .69, 'Geçiş tamamlandığında kesik çizginin tepesi sola kayar. s orbitalinde elektron bulma olasılığı daha küçük uzaklıklarda yoğunlaşır.'],
   p12: ['p₁/₂', 1, .75, 'p₁/₂ için çekirdeğe doğru kayma belirgindir. p₃/₂ seçerek iki temsil arasındaki farkı incele.'],
   p32: ['p₃/₂', 1, .98, 'Bu örnekte p₃/₂ dağılımı daha az değişir. Gerçek atomlarda etkinin büyüklüğü hesap koşullarına bağlıdır.'],
   d: ['d', 2, 1.26, 'İç elektronların perdelemesi artarsa bazı d orbitalleri daha dışa yayılabilir.'],
@@ -119,7 +119,7 @@ function radialMarkup(l, scale) {
 
 export function mountLab(root, type) {
   const [, l, target, explanation] = orbitals[type];
-  const canvases = [...root.querySelectorAll('canvas')];
+  const canvases = [...root.querySelectorAll('.lab-cards canvas')];
   const contexts = canvases.map((canvas) => canvas.getContext('2d'));
   const mode = root.querySelector('#view-mode');
   const play = root.querySelector('#play');

@@ -57,14 +57,15 @@ function chartMarkup(rows, lower, upper) {
 }
 
 function chart(root) {
-  root.innerHTML = `<h2>Birinci iyonlaşma enerjisi</h2><p class="note">Nötr atomun temel hâlinden ilk elektronu koparmak için gereken enerji. Bir noktayı seçerek elementin kaydını aç.</p>
+  root.innerHTML = `<h2>Birinci iyonlaşma enerjisi</h2><p class="note">Yatay eksende atom numarası (proton sayısı), dikey eksende nötr atomdan ilk elektronu koparmak için gereken enerji var. eV, atom ölçeğinde kullanılan enerji birimi elektronvoltun kısaltmasıdır. Nokta ne kadar yukarıdaysa elektronu koparmak için o kadar fazla enerji gerekir. Bir noktayı seçerek elementin kaydını aç.</p>
     <div class="filters">${filterMarkup(true)}
       <label class="field">İlk Z<input id="start-z" type="number" min="1" max="172" value="1"></label>
       <label class="field">Son Z<input id="end-z" type="number" min="1" max="172" value="172"></label>
       <button type="button" id="zoom-in">Yakınlaştır</button><button type="button" id="reset-chart">Sıfırla</button>
     </div>
     <div class="legend"><span><i class="swatch"></i> ● Deneysel temelli</span><span><i class="swatch theory"></i> ■ Teorik</span><span><i class="swatch estimate"></i> ◆ Yarı ampirik</span></div>
-    <div id="energy-chart"></div><p id="energy-readout" class="chart-readout" aria-live="polite"></p>
+    <p class="note chart-swipe">Ekran darsa grafiği yana kaydırabilir veya aşağıdaki değer tablosunu açabilirsin.</p>
+    <div id="energy-chart" tabindex="0" role="region" aria-label="Kaydırılabilir iyonlaşma grafiği"></div><p id="energy-readout" class="chart-readout" aria-live="polite"></p>
     <details class="table-detail"><summary>Grafikteki değerleri tablo olarak göster</summary><div id="energy-values"></div></details>`;
   const lo = root.querySelector('#start-z'), hi = root.querySelector('#end-z');
   const display = root.querySelector('#energy-chart');
