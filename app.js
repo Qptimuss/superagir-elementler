@@ -140,13 +140,20 @@ function sourcePage() {
 }
 
 let cleanup;
+let atomView;
 let first = true;
 function render() {
   if (location.hash && !location.hash.startsWith('#/')) return;
+  const [page, arg, id, other] = location.hash.slice(2).split('/');
+  if (page === 'atom' && atomView) {
+    atomView.select(arg);
+    return;
+  }
   const activeField = document.activeElement?.id;
   cleanup?.();
   cleanup = undefined;
-  const [page, arg, id, other] = location.hash.slice(2).split('/');
+  atomView = undefined;
+  document.body.classList.toggle('atlas-active', page === 'atom');
   const index = lessons.findIndex((l) => l.id === arg);
   const navKey = page === 'laboratuvar' ? 'lab' : page === 'veri' ? 'data' : page === 'atom' ? 'atom' : ['', 'ders'].includes(page) ? 'home' : '';
   document.querySelectorAll('[data-nav]').forEach((link) => {
@@ -156,13 +163,17 @@ function render() {
   if (!page) cleanup = home();
   else if (page === 'ders' && index >= 0) cleanup = lessonPage(index);
   else if (page === 'laboratuvar') cleanup = labPage(Object.hasOwn(orbitals, arg) ? arg : 's');
-  else if (page === 'atom') cleanup = mountAtom(main, arg);
+  else if (page === 'atom') {
+    atomView = mountAtom(main);
+    atomView.select(arg);
+    cleanup = atomView.destroy;
+  }
   else if (page === 'veri') mountData(main, arg, id, other);
   else if (page === 'kaynaklar') sourcePage();
   else main.innerHTML = '<div class="container not-found"><h1>Sayfa bulunamadı</h1><a href="#/">Konulara dön</a></div>';
   document.title = main.querySelector('h1').textContent + ' · Orbital Atlas';
   if (!first) {
-    const replacement = ['orbital-type', 'atom-select', 'compare-a', 'compare-b'].includes(activeField) && document.getElementById(activeField);
+    const replacement = ['orbital-type', 'compare-a', 'compare-b'].includes(activeField) && document.getElementById(activeField);
     if (replacement) replacement.focus({ preventScroll: true });
     else {
       window.scrollTo(0, 0);

@@ -1,179 +1,439 @@
 import { elements, types } from './elements.js';
 import { sources } from './lessons.js';
-import { families, model } from './orbital-shapes.js';
+import { families, nucleusColors, orbitalColors, subshells } from './atom-geometry.js';
+import { createAtomScene, nucleusStart, nucleusZoom, orbitalZoom, startZoom } from './atom-scene.js';
+import { isotopeMass, isotopeSources } from './atom-isotopes.js';
 
-const letters = 'spdfg';
-const raised = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const palette = [256, 174, 326, 41, 207];
-const coreConfigs = {
-  Ne: '1s² 2s² 2p⁶', Ar: '[Ne] 3s² 3p⁶', Kr: '[Ar] 3d¹⁰ 4s² 4p⁶', Cd: '[Kr] 4d¹⁰ 5s²',
-  Xe: '[Cd] 5p⁶', Hg: '[Xe] 4f¹⁴ 5d¹⁰ 6s²', Rn: '[Hg] 6p⁶', No: '[Rn] 5f¹⁴ 7s²',
-  Og: '[No] 6d¹⁰ 7p⁶',
+const searchKey = value => value.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('ı', 'i');
+const viewNames = [['combined', 'Birlikte'], ['surface', 'Yüzey'], ['dots', 'Noktalar']];
+const link = source => source ? `<a href="${source[1]}">${source[0]}</a>` : '';
+const pill = (color, label) => `<span class="atlas-key"><i style="--key-color:${color}"></i>${label}</span>`;
+
+const icons = {
+  search: '<circle cx="10.8" cy="10.8" r="5.8"/><path d="m15 15 4 4"/>',
+  fullscreen: '<path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/>',
+  reset: '<path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
 };
+const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+const tile = element => `<a class="atlas-element" href="#/atom/${element.z}" aria-label="${element.name} (${element.symbol}), atom numarası ${element.z}" title="${element.name}" data-element="${element.z}">
+  <span>${element.symbol}</span><small>${element.z}</small></a>`;
 
-export function atomLayers(config) {
-  const expanded = String(config || '').replace(/\[([A-Za-z]+)\]/g, (_, core) =>
-    atomLayers(coreConfigs[core]).map(l => l.key + l.electrons.toString().replace(/\d/g, digit => raised[digit])).join(' '));
-  const layers = new Map();
-  for (const [, n, family, superscript] of expanded.matchAll(/(\d+)([spdfg])(?:[₀-₉]+\/[₀-₉]+)?([⁰¹²³⁴⁵⁶⁷⁸⁹]*)/g)) {
-    const key = n + family;
-    const electrons = superscript ? Number([...superscript].map(digit => raised.indexOf(digit)).join('')) : 1;
-    layers.set(key, (layers.get(key) ?? 0) + electrons);
-  }
-  return [...layers].map(([key, electrons]) => ({key, electrons, n: Number(key[0]), family: key[1]}))
-    .filter(l => l.electrons > 0).sort((a,b) => a.n-b.n || letters.indexOf(a.family)-letters.indexOf(b.family));
-}
-
-const src = key => key ? `<a href="${sources[key][1]}">${sources[key][0]}</a>` : 'Kaynakta veri yok';
-
-export function mountAtom(root, arg) {
-  const element = /^\d+$/.test(arg || '') ? elements[Number(arg)-1] || elements[5] : elements[5];
-  const layers = atomLayers(element.config);
-  const total = layers.reduce((sum, l) => sum+l.electrons, 0);
-  const available = total === element.z;
-  const candidates = elements.map(e => `<option value="${e.z}" ${e === element ? 'selected' : ''}>${e.z} · ${e.name} (${e.symbol})</option>`).join('');
-  root.innerHTML = `<div class="page container">
-    <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Atom Simülasyonu</span></div>
-    <header class="page-head"><h1>Atom Simülasyonu</h1><p>Bir element seç ve elektron dağılımlarını aynı atomda birlikte gör.</p></header>
-    <div class="atom-layout">
-      <section class="panel atom-model" aria-label="Etkileşimli atom modeli">
-        <div class="filters atom-filters">
-          <label class="field">Element<select id="atom-select">${candidates}</select></label>
-          <label class="field">Gösterim<select id="atom-mode"><option value="dots">Nokta bulutu</option><option value="surface">Yarı saydam yüzey</option></select></label>
-          <label class="field">Alt kabuk<select id="atom-layer"><option value="">Tüm alt kabuklar</option>
-          ${layers.map(l => `<option value="${l.key}">${l.key} · ${l.electrons} e⁻</option>`).join('')}</select></label>
+export function mountAtom(root) {
+  root.innerHTML = `<div class="atlas-studio" id="atom-studio">
+    <header class="atlas-bar">
+      <h1>Atom Simülasyonu</h1>
+      <div class="atlas-mobile-panels">
+        <button type="button" data-panel="elements" aria-expanded="false" aria-controls="atom-elements">Elementler</button>
+        <button type="button" data-panel="record" aria-expanded="false" aria-controls="atom-record">Atom verisi</button>
+      </div>
+      <button type="button" id="atom-fullscreen" class="atlas-fullscreen" aria-label="Tam ekran" title="Tam ekran" aria-pressed="false">${icon('fullscreen')}<span>Tam ekran</span></button>
+    </header>
+    <div class="atlas-workspace">
+      <aside class="atlas-elements" id="atom-elements" aria-labelledby="atom-elements-heading">
+        <header class="atlas-panel-title"><h2 id="atom-elements-heading">Elementler</h2>
+          <button type="button" class="atlas-panel-close" data-panel-close aria-label="Elementler panelini kapat">${icon('close')}</button></header>
+        <label class="atlas-search">${icon('search')}<input type="search" id="atom-search" aria-label="Element ara" placeholder="Ad, sembol veya numara" autocomplete="off"></label>
+        <p id="atom-empty" role="status" hidden>Aramana uygun element yok.</p>
+        <div class="atlas-element-list">
+          <section><h3>Bilinen elementler</h3><div class="atlas-elements-grid">${elements.slice(0, 118).map(tile).join('')}</div></section>
+          <section><h3>Kuramsal elementler</h3><div class="atlas-elements-grid">${elements.slice(118).map(tile).join('')}</div></section>
         </div>
-        <figure class="shape-stage"><canvas id="atom-canvas" tabindex="0" aria-label="Döndürülebilir atom modeli. Ok tuşlarıyla döndürebilirsin." aria-describedby="atom-caption"></canvas></figure>
-        <p class="note" id="atom-caption">${available ? 'İç katmanları görmek için modeli sürükle, saydamlığı değiştir ya da bir alt kabuk seç.' : 'Kaynak dizilimi doğrulanamadığı için bu elementin modeli çizilemiyor.'}</p>
-        <div class="shape-controls atom-controls">
-          <div class="quick-actions"><button type="button" data-atom-turn="left" aria-label="Sola döndür">←</button><button type="button" data-atom-turn="right" aria-label="Sağa döndür">→</button>
-          <button type="button" data-atom-turn="up" aria-label="Yukarı döndür">↑</button><button type="button" data-atom-turn="down" aria-label="Aşağı döndür">↓</button><button type="button" id="atom-reset">Sıfırla</button></div>
-          <label class="field">Yakınlaştır<input type="range" id="atom-zoom" min="65" max="150" value="100"></label>
-          <label class="field">Opaklık<input type="range" id="atom-opacity" min="20" max="75" value="45"></label>
-        </div>
-        <div class="legend atom-legend" id="atom-legend"></div>
-        <details><summary>Bu modeli nasıl okumalıyım?</summary>
-          <p>Parlak merkez çekirdeği, çevresindeki katmanlar elektronların bulunabileceği bölgeleri gösterir. Tam dolu bir alt kabuğun birleşik açısal dağılımı küreseldir. Kısmen dolu alt kabuklarda lobların yönü öğretim için seçilmiştir.</p>
-          <p>Katmanların boyutu ve aralarındaki farklar şematiktir. Spin-yörüngeyle bölünmüş düzeyler çizimde aynı alt kabukta birleştirilir. Renkler alt kabuk türünü ayırır. Noktalar ve yüzeyler ölçülmüş atom görüntüleri değildir.</p>
-        </details>
-      </section>
-      <aside class="panel atom-record" aria-labelledby="atom-record-heading">
-        <div class="element-heading"><span class="element-symbol">${element.symbol}</span><div><h2 id="atom-record-heading">${element.name}</h2><p>${element.z > 118 ? 'Teorik element' : 'Nötr atom'}</p></div></div>
-        <dl><dt>Atom numarası (Z)</dt><dd>${element.z} proton · ${element.z} elektron</dd>
-        <dt>Periyot ve grup</dt><dd>${element.period}. periyot · ${element.group ? 'Grup ' + element.group : 'Ayrı seri'}${element.z > 118 ? ' · model önerisi' : ''}</dd>
-        <dt>Elektron dizilimi</dt><dd>${element.config || 'Kaynakta veri yok'}<br>${src(element.configSource)}</dd>
-        <dt>Birinci iyonlaşma enerjisi</dt><dd>${element.energy ? `${element.energy.replace('.', ',')} eV · ${types[element.kind]}<br>${src(element.energySource)}` : 'Kaynakta veri yok'}</dd></dl>
-        <a class="button lesson-link" href="#/veri/matris/${element.z}">Veri kaydını aç</a>
       </aside>
-    </div></div>`;
-  const select = root.querySelector('#atom-select');
-  select.addEventListener('change', () => { location.hash = '#/atom/' + select.value; });
-  if (!available) return;
-  const canvas = root.querySelector('#atom-canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    root.querySelector('#atom-caption').textContent = 'Bu tarayıcı 3B modeli açamadı. Element bilgisi ve elektron dizilimi kullanılabilir.';
-    return;
-  }
-  const mode = root.querySelector('#atom-mode'), layer = root.querySelector('#atom-layer');
-  const zoom = root.querySelector('#atom-zoom'), opacity = root.querySelector('#atom-opacity');
-  const turns = {left:[-.18,0], right:[.18,0], up:[0,-.18], down:[0,.18]};
-  let yaw = .48, pitch = -.34, frame = 0, drag = null;
-  const maxN = Math.max(...layers.map(l => l.n));
-  const prepared = layers.map(l => {
-    const degree = letters.indexOf(l.family);
-    const full = l.electrons === (2*degree + 1)*2;
-    const functions = full ? families.s : families[l.family].slice(0, Math.min(2*degree+1,l.electrons));
-    return {...l, degree, meshes:functions.map(([,fn]) => model(fn, full ? 0 : degree, true)),
-      radius: (.23 + .77*(l.n/maxN)**1.3)*(degree ? 1+.045*degree : .92), spherical: full || degree === 0};
-  });
+      <section class="atlas-observer" aria-label="Etkileşimli 3B model">
+        <div class="atlas-scene-tools">
+          <div class="atlas-view-options" role="group" aria-label="Orbital gösterimi">
+            ${viewNames.map(([mode, label]) => `<button type="button" data-view="${mode}" aria-pressed="${mode === 'combined'}">${label}</button>`).join('')}
+          </div>
+          <label class="atlas-layer-label"><span class="atlas-sr-only">Alt kabuk</span><select id="atom-layer"></select></label>
+        </div>
+        <div class="atlas-scene">
+          <canvas id="atom-canvas" tabindex="0" aria-label="Döndürülebilir 3B atom modeli" aria-describedby="atom-instructions"></canvas>
+          <canvas id="carbon-canvas" aria-hidden="true" hidden></canvas>
+          <div class="atlas-scene-state"><span id="atom-scale">Orbital görünümü</span><strong id="atom-scene-symbol"></strong></div>
+          <p id="atom-graphics-error" class="atlas-graphics-error" role="status" hidden></p>
+          <div class="atlas-legend" id="atom-legend"></div>
+        </div>
+        <div class="atlas-camera">
+          <button type="button" id="atom-nucleus" aria-pressed="false">Çekirdeğe yaklaş</button>
+          <label class="atlas-zoom" for="atom-zoom"><span>Yakınlaştırma</span><input type="range" id="atom-zoom" min="0" max="100" value="${startZoom}"><output id="atom-zoom-value" for="atom-zoom">100%</output></label>
+          <button type="button" id="atom-reset" class="atlas-reset" aria-label="Sıfırla">${icon('reset')}<span>Sıfırla</span></button>
+        </div>
+        <p class="atlas-instructions" id="atom-instructions">Döndürmek için sürükle veya ok tuşlarını kullan. Tekerlek, + / − veya iki parmakla yakınlaştır.</p>
+      </section>
+      <aside class="atlas-record" id="atom-record" aria-labelledby="atom-record-title">
+        <header class="atlas-panel-title"><h2 id="atom-record-title">Atom verisi</h2>
+          <button type="button" class="atlas-panel-close" data-panel-close aria-label="Atom verisi panelini kapat">${icon('close')}</button></header>
+        <div id="atom-record-body" aria-live="polite"></div>
+        <details class="atlas-method"><summary>Modeli nasıl okumalıyım?</summary>
+          <p>Yüzeyler ve noktalar elektron dağılımının biçimini gösterir. Kısmen dolu alt kabuklarda lob yönleri öğretim için seçilmiştir. f ve g için “Tek orbital” seçeneği örnek bir yönelimi gösterir. Tam dolu alt kabukların birleşik dağılımı küreseldir.</p>
+          <p>Orbital ve çekirdek boyutları farklı ölçeklerde çizilir. Karbon çekirdeğindeki hareket şematiktir. Proton ve nötron sayıları gösterilen örnek izotopa aittir. Kuramsal bir element için izotop seçilmediğinde yalnızca atom numarasına karşılık gelen protonlar gösterilir.</p>
+        </details>
+      </aside>
+      <button type="button" class="atlas-scrim" data-panel-close aria-label="Yan paneli kapat" tabindex="-1"></button>
+    </div>
+  </div>`;
 
-  function draw() {
-    frame = 0;
-    const rect = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 1.5);
-    const w = Math.round(rect.width*dpr), h = Math.round(rect.height*dpr);
-    if (!w || !h) return;
-    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    ctx.clearRect(0,0,w,h);
-    const cx=w/2, cy=h/2, size=Math.min(w,h)*.36*Number(zoom.value)/100;
-    const alpha = Number(opacity.value)/100;
-    const sinX=Math.sin(pitch), cosX=Math.cos(pitch), sinY=Math.sin(yaw), cosY=Math.cos(yaw);
-    const rotate = ([x,y,z]) => {
-      const depth = -x*sinY+z*cosY;
-      return [x*cosY+z*sinY, y*cosX-depth*sinX, y*sinX+depth*cosX];
-    };
-    const visible = layer.value ? prepared.filter(l => l.key === layer.value) : prepared;
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(cx,cy,3.5*dpr,0,2*Math.PI);
-    ctx.fill();
-    for (const item of visible) {
-      const hue = palette[item.degree], r = size*item.radius;
-      if (mode.value === 'surface' && item.spherical) {
-        const grad = ctx.createRadialGradient(cx-r*.22,cy-r*.25,r*.04,cx,cy,r);
-        grad.addColorStop(0,`hsla(${hue} 82% 77% / ${alpha*.25})`);
-        grad.addColorStop(.82,`hsla(${hue} 68% 68% / ${alpha*.08})`);
-        grad.addColorStop(1,`hsla(${hue} 80% 73% / ${alpha*.64})`);
-        ctx.fillStyle = grad;
-        ctx.strokeStyle = `hsla(${hue} 83% 79% / ${alpha*.58})`;
-        ctx.beginPath();
-        ctx.arc(cx,cy,r,0,2*Math.PI);
-        ctx.fill();
-        ctx.stroke();
-        continue;
-      }
-      for (const mesh of item.meshes) {
-        if (mode.value === 'dots') {
-          ctx.fillStyle = `hsla(${hue} 85% 77% / ${alpha*(item.spherical ? .24 : .63)})`;
-          for (const dot of mesh.dots) {
-            const [x,y] = rotate(dot);
-            ctx.fillRect(cx+x*r*.66,cy-y*r*.66,1.5*dpr,1.5*dpr);
-          }
-        } else {
-          for (const face of mesh.faces) {
-            const [nx,ny,nz] = rotate(face.normal);
-            if (nz < 0) continue;
-            const light = Math.max(0,.35*nx+.4*ny+.85*nz);
-            ctx.fillStyle = `hsla(${hue} 74% ${45+light*33}% / ${alpha})`;
-            ctx.beginPath();
-            face.points.forEach((point,i) => {
-              const [x,y] = rotate(point);
-              if (i) ctx.lineTo(cx+x*r,cy-y*r);
-              else ctx.moveTo(cx+x*r,cy-y*r);
-            });
-            ctx.closePath();
-            ctx.fill();
-          }
-        }
-      }
+  const studio = root.querySelector('#atom-studio');
+  const canvas = studio.querySelector('#atom-canvas');
+  const carbonCanvas = studio.querySelector('#carbon-canvas');
+  const viewport = canvas.parentElement;
+  const search = studio.querySelector('#atom-search');
+  const empty = studio.querySelector('#atom-empty');
+  const layer = studio.querySelector('#atom-layer');
+  const zoom = studio.querySelector('#atom-zoom');
+  const zoomValue = studio.querySelector('#atom-zoom-value');
+  const reset = studio.querySelector('#atom-reset');
+  const scaleLabel = studio.querySelector('#atom-scale');
+  const nucleusButton = studio.querySelector('#atom-nucleus');
+  const fullscreen = studio.querySelector('#atom-fullscreen');
+  const graphicsError = studio.querySelector('#atom-graphics-error');
+  const legend = studio.querySelector('#atom-legend');
+  const observer = studio.querySelector('.atlas-observer');
+  const tiles = Array.from(studio.querySelectorAll('[data-element]'));
+  const searchTerms = elements.map(element => searchKey(`${element.name} ${element.symbol} ${element.z}`));
+  const mobile = matchMedia('(max-width: 870px)');
+  const pointerPositions = new Map();
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+  const defaultYaw = -0.37;
+  const defaultPitch = 0.18;
+  let scene;
+  let carbonScene;
+  let carbonLoading;
+  let carbonAvailable = false;
+  let record;
+  let layers = [];
+  let selectedTile;
+  let neutrons;
+  let mode = 'combined';
+  let yaw = defaultYaw;
+  let pitch = defaultPitch;
+  let nextFrame = 0;
+  let priorZoom = startZoom;
+  let pinchZoom;
+  let nucleusVisible = false;
+  let lastLegend = '';
+
+  function activeCarbon() {
+    return record?.z === 6 && carbonAvailable ? carbonScene : null;
+  }
+
+  function syncRenderer() {
+    const carbon = activeCarbon();
+    carbonCanvas.hidden = !carbon;
+    viewport.dataset.renderer = carbon ? 'three' : 'webgl';
+    if (carbon || (scene && layers.length)) graphicsError.hidden = true;
+  }
+
+  function loadCarbonScene() {
+    if (carbonLoading) return;
+    carbonLoading = import('./carbon-scene.js').then(({ createCarbonScene }) => {
+      if (listeners.signal.aborted) return;
+      carbonScene = createCarbonScene(carbonCanvas);
+      carbonAvailable = true;
+      syncRenderer();
+      refresh();
+    }).catch(error => console.error('Karbon sahnesi', error));
+  }
+
+  function updateLegend() {
+    const zoomLevel = +zoom.value;
+    const carbon = activeCarbon();
+    nucleusVisible = zoomLevel >= nucleusStart + 1;
+    scaleLabel.textContent = nucleusVisible ? 'Çekirdek görünümü' : 'Orbital görünümü';
+    const magnification = carbon?.magnification(zoomLevel) ?? orbitalZoom(zoomLevel);
+    const value = nucleusVisible ? 'Çekirdek' : Math.round(magnification * 100) + '%';
+    zoomValue.value = value;
+    zoom.setAttribute('aria-valuetext', nucleusVisible ? 'Çekirdek ölçeği, kademe ' + zoomLevel : value);
+    nucleusButton.setAttribute('aria-pressed', String(nucleusVisible));
+    nucleusButton.textContent = nucleusVisible ? 'Orbitallere dön' : 'Çekirdeğe yaklaş';
+    const [key] = layer.value.split(':');
+    const visible = key ? layers.filter(item => item.key === key) : layers;
+    const kinds = [...families].filter(family => visible.some(item => item.family === family));
+    const colors = carbon?.nucleusColors ?? nucleusColors;
+    const pills = nucleusVisible && record
+      ? pill(colors.proton, `${record.z} proton`) + pill(colors.neutron, neutrons == null ? 'Nötron sayısı bilinmiyor' : `${neutrons} nötron`)
+      : kinds.map(kind => carbon && kind === 'p' ? pill(carbon.colors.px, 'pₓ orbitali') + pill(carbon.colors.py, 'pᵧ orbitali') :
+        pill(carbon?.colors[kind] ?? orbitalColors[kind], kind + ' orbitali')).join('');
+    if (lastLegend !== pills) {
+      legend.innerHTML = pills;
+      lastLegend = pills;
     }
   }
-  function schedule() { if (!frame) frame = requestAnimationFrame(draw); }
-  function refresh() {
-    const shown = layer.value ? layers.filter(l => l.key === layer.value) : layers;
-    root.querySelector('#atom-legend').innerHTML = [...new Set(shown.map(l => l.family))].map(family =>
-      `<span><i class="atom-swatch" style="background:hsl(${palette[letters.indexOf(family)]} 63% 45%)"></i>${family} alt kabukları</span>`).join('');
-    schedule();
+
+  function queueDraw() {
+    if (nextFrame || (!scene && !activeCarbon())) return;
+    nextFrame = requestAnimationFrame(now => {
+      nextFrame = 0;
+      const renderer = activeCarbon() ?? scene;
+      if (renderer?.draw({ yaw, pitch, zoom: +zoom.value, mode, layer: layer.value }, now)) queueDraw();
+    });
   }
-  function turn([x,y]) { yaw += x; pitch += y; schedule(); }
-  for (const field of [mode, layer, zoom, opacity]) field.addEventListener('input', field === layer ? refresh : schedule);
-  root.querySelectorAll('[data-atom-turn]').forEach(button => button.addEventListener('click', () => turn(turns[button.dataset.atomTurn])));
-  root.querySelector('#atom-reset').addEventListener('click', () => { yaw=.48; pitch=-.34; zoom.value=100; opacity.value=45; schedule(); });
-  canvas.addEventListener('pointerdown', e => { drag=[e.clientX,e.clientY]; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => {
-    if (!drag) return;
-    turn([(e.clientX-drag[0])*.015,(e.clientY-drag[1])*.015]);
-    drag=[e.clientX,e.clientY];
-  });
-  for (const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event, () => { drag = null; });
-  canvas.addEventListener('keydown', event => {
-    const direction = turns[event.key.slice(5).toLowerCase()];
-    if (!event.key.startsWith('Arrow') || !direction) return;
+
+  function refresh() {
+    if (+zoom.value <= nucleusStart - 6) priorZoom = +zoom.value;
+    updateLegend();
+    queueDraw();
+  }
+
+  function setZoom(value) {
+    zoom.value = Math.round(Math.max(0, Math.min(100, value)));
+    refresh();
+  }
+
+  function renderRecord(element, mass) {
+    const theory = element.z > 118;
+    const group = element.group ?? (theory ? 'Belirtilmemiş' : 'Ayrı seri');
+    const configuration = element.config?.replace(/(?<=[\]spdfg⁰¹²³⁴⁵⁶⁷⁸⁹])(?=\d)/gu, ' ') || 'Kaynakta veri yok';
+    const energy = element.energy ? `<strong>${element.energy.replace('.', ',')} <small>eV</small></strong>
+      <p>${types[element.kind]} · ${link(sources[element.energySource])}</p>` : '<strong class="atlas-no-value">Kaynakta veri yok</strong>';
+    return `<div class="atlas-identity"><div class="atlas-symbol"><small>${element.z}</small>${element.symbol}</div>
+      <div><h3>${element.name}</h3><span class="atlas-status">${theory ? 'Kuramsal tahmin' : 'Nötr atom'}</span></div></div>
+      <div class="atlas-config"><h3>Elektron dizilimi</h3><p>${configuration}</p>${link(sources[element.configSource])}</div>
+      <div class="atlas-ionization"><h3>Birinci iyonlaşma enerjisi</h3>${energy}</div>
+      <dl class="atlas-facts">
+        <div><dt>Atom numarası</dt><dd>${element.z}</dd></div>
+        <div><dt>Periyot</dt><dd>${element.period}${theory ? ' · önerilen' : ''}</dd></div>
+        <div><dt>Grup</dt><dd>${group}</dd></div>
+        <div><dt>Proton / elektron</dt><dd>${element.z} / ${element.z}</dd></div>
+        <div><dt>Örnek izotop</dt><dd>${mass ? element.symbol + '-' + mass : 'Belirtilmemiş'}</dd></div>
+        <div><dt>Nötron</dt><dd>${mass ? mass - element.z : 'Belirtilmemiş'}</dd></div>
+      </dl>
+      <div class="atlas-data-links"><a href="#/veri/matris/${element.z}">Veri kaydını aç</a>
+      ${mass ? `<a href="${isotopeSources[0][1]}">İzotop verileri</a><a href="${isotopeSources[1][1]}">Radyoaktif izotoplar</a>` : ''}</div>`;
+  }
+
+  function resetCamera() {
+    yaw = defaultYaw;
+    pitch = defaultPitch;
+    priorZoom = startZoom;
+    setZoom(startZoom);
+  }
+
+  function select(arg) {
+    const z = /^\d+$/.test(arg ?? '') ? Number(arg) : 6;
+    const element = elements[z - 1] || elements[5];
+    if (record === element) return;
+    record = element;
+    const mass = isotopeMass[element.z - 1];
+    neutrons = mass == null ? null : mass - element.z;
+    layers = subshells(element.config);
+    if (layers.reduce((sum, item) => sum + item.electrons, 0) !== element.z) layers = [];
+    scene?.setAtom(layers, element.z, neutrons ?? 0);
+    if (element.z === 6) {
+      carbonScene?.reset();
+      loadCarbonScene();
+    }
+    layer.innerHTML = '<option value="">Tüm alt kabuklar</option>' + layers.map(item => {
+      const sample = (item.family === 'f' && item.electrons > 1 && item.electrons < 14) ||
+        (item.family === 'g' && item.electrons > 1 && item.electrons < 18);
+      return `<option value="${item.key}">${item.key} · ${item.electrons} e⁻</option>` +
+        (sample ? `<option value="${item.key}:single">${item.key} · Tek orbital</option>` : '');
+    }).join('');
+    selectedTile?.removeAttribute('aria-current');
+    selectedTile = tiles[element.z - 1];
+    selectedTile.setAttribute('aria-current', 'true');
+    studio.querySelector('#atom-scene-symbol').textContent = element.symbol + ' · ' + element.name;
+    studio.querySelector('#atom-record-body').innerHTML = renderRecord(element, mass);
+    graphicsError.hidden = Boolean(scene && layers.length);
+    graphicsError.textContent = scene ? 'Bu element için doğrulanmış bir orbital dizilimi bulunamadı.' :
+      'Tarayıcı 3B çizimi başlatamadı. Element verileri ve elektron dizilimi kullanılabilir.';
+    syncRenderer();
+    resetCamera();
+    if (mobile.matches && studio.dataset.openPanel) showPanel('');
+  }
+
+  function filterElements() {
+    const term = searchKey(search.value.trim());
+    const atomicNumber = /^\d+$/.test(term) ? Number(term) : null;
+    tiles.forEach((tile, index) => { tile.hidden = atomicNumber === null ? !searchTerms[index].includes(term) : index + 1 !== atomicNumber; });
+    const groups = [...studio.querySelectorAll('.atlas-element-list section')];
+    for (const group of groups) group.hidden = !group.querySelector('[data-element]:not([hidden])');
+    empty.hidden = groups.some(group => !group.hidden);
+  }
+
+  function showPanel(panel) {
+    const previous = studio.dataset.openPanel;
+    studio.dataset.openPanel = panel;
+    observer.inert = Boolean(panel);
+    studio.querySelectorAll('[data-panel]').forEach(button => {
+      button.setAttribute('aria-expanded', String(button.dataset.panel === panel));
+    });
+    if (panel) {
+      (panel === 'elements' ? search : studio.querySelector('#atom-record [data-panel-close]')).focus();
+    } else if (previous && mobile.matches) {
+      studio.querySelector(`[data-panel="${previous}"]`).focus({ preventScroll: true });
+    }
+  }
+
+  function updateFullscreen() {
+    const active = document.fullscreenElement === studio || studio.classList.contains('atlas-expanded');
+    fullscreen.setAttribute('aria-pressed', String(active));
+    fullscreen.setAttribute('aria-label', active ? 'Tam ekrandan çık' : 'Tam ekran');
+    fullscreen.title = fullscreen.getAttribute('aria-label');
+    fullscreen.querySelector('span').textContent = fullscreen.title;
+    queueDraw();
+  }
+
+  async function toggleFullscreen() {
+    if (document.fullscreenElement === studio) {
+      await document.exitFullscreen();
+    } else if (studio.classList.contains('atlas-expanded')) {
+      studio.classList.remove('atlas-expanded');
+    } else {
+      try {
+        if (!studio.requestFullscreen) throw new Error('Fullscreen unavailable');
+        await studio.requestFullscreen();
+      } catch {
+        studio.classList.add('atlas-expanded');
+      }
+    }
+    updateFullscreen();
+  }
+
+  function transformPointer(event) {
+    const previous = pointerPositions.get(event.pointerId);
+    if (!previous) return;
+    const other = [...pointerPositions].find(([id]) => id !== event.pointerId)?.[1];
+    if (other) {
+      const oldDistance = Math.hypot(previous.x - other.x, previous.y - other.y);
+      const newDistance = Math.hypot(event.clientX - other.x, event.clientY - other.y);
+      if (oldDistance > 0 && newDistance > 0) {
+        const pinch = (pinchZoom ?? Number(zoom.value)) + Math.log(newDistance / oldDistance) * 38;
+        pinchZoom = Math.max(0, Math.min(100, pinch));
+        setZoom(pinchZoom);
+      }
+    } else {
+      yaw += (event.clientX - previous.x) * 0.009;
+      pitch += (event.clientY - previous.y) * 0.009;
+      queueDraw();
+    }
+    pointerPositions.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  }
+
+  studio.addEventListener('click', event => {
+    const target = event.target.closest('button, [data-element]');
+    if (!target) return;
+    if (target.matches('[data-panel]')) showPanel(studio.dataset.openPanel === target.dataset.panel ? '' : target.dataset.panel);
+    if (target.matches('[data-panel-close]') || (target === selectedTile && !event.ctrlKey && !event.metaKey && !event.shiftKey)) showPanel('');
+    if (target.matches('[data-view]')) {
+      mode = target.dataset.view;
+      studio.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button === target)));
+      if (nucleusVisible) setZoom(priorZoom);
+      else queueDraw();
+    }
+  }, options);
+
+  search.addEventListener('input', filterElements, options);
+  search.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    const matches = tiles.filter(tile => !tile.hidden);
+    if (matches.length === 1) matches[0].click();
+    else matches[0]?.focus();
+  }, options);
+  zoom.addEventListener('input', refresh, options);
+  layer.addEventListener('change', () => {
+    if (nucleusVisible) setZoom(priorZoom);
+    else refresh();
+  }, options);
+  nucleusButton.addEventListener('click', () => {
+    if (!nucleusVisible) priorZoom = Math.min(+zoom.value, nucleusStart - 6);
+    setZoom(nucleusVisible ? priorZoom : nucleusZoom);
+  }, options);
+  reset.addEventListener('click', resetCamera, options);
+  fullscreen.addEventListener('click', toggleFullscreen, options);
+  document.addEventListener('fullscreenchange', updateFullscreen, options);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (studio.dataset.openPanel) showPanel('');
+    else if (studio.classList.contains('atlas-expanded')) {
+      studio.classList.remove('atlas-expanded');
+      updateFullscreen();
+    }
+  }, options);
+  mobile.addEventListener('change', () => showPanel(''), options);
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', queueDraw, options);
+  canvas.addEventListener('wheel', event => {
+    if (!scene && !activeCarbon()) return;
     event.preventDefault();
-    turn(direction);
-  });
-  const observer = new ResizeObserver(schedule);
-  observer.observe(canvas);
-  refresh();
-  return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+    const delta = event.deltaY * (event.deltaMode === 1 ? 14 : event.deltaMode === 2 ? 120 : 1);
+    setZoom(+zoom.value + Math.sign(-delta) * Math.min(12, Math.max(1, Math.abs(delta) * 0.067)));
+  }, { ...options, passive: false });
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || (!scene && !activeCarbon())) return;
+    pointerPositions.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    canvas.setPointerCapture(event.pointerId);
+    pinchZoom = undefined;
+  }, options);
+  canvas.addEventListener('pointermove', transformPointer, options);
+  for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(eventName, event => {
+      pointerPositions.delete(event.pointerId);
+      pinchZoom = undefined;
+    }, options);
+  }
+  canvas.addEventListener('keydown', event => {
+    const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (move) {
+      event.preventDefault();
+      yaw += move[0] * 0.14;
+      pitch += move[1] * 0.14;
+      queueDraw();
+    } else if (['+', '=', '-', 'Home'].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === 'Home') resetCamera();
+      else setZoom(+zoom.value + (event.key === '-' ? -5 : 5));
+    }
+  }, options);
+
+  function initializeScene() {
+    try {
+      scene = createAtomScene(canvas);
+    } catch (error) {
+      console.error('Atom sahnesi', error);
+    }
+  }
+
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    scene = null;
+    if (activeCarbon()) return;
+    cancelAnimationFrame(nextFrame);
+    nextFrame = 0;
+    graphicsError.textContent = '3B çizim bağlantısı kesildi. Geri gelmesi bekleniyor.';
+    graphicsError.hidden = false;
+  }, options);
+  canvas.addEventListener('webglcontextrestored', () => {
+    initializeScene();
+    if (!scene) return;
+    scene.setAtom(layers, record.z, neutrons ?? 0);
+    graphicsError.hidden = Boolean(layers.length);
+    queueDraw();
+  }, options);
+  carbonCanvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    carbonAvailable = false;
+    syncRenderer();
+    refresh();
+  }, options);
+  carbonCanvas.addEventListener('webglcontextrestored', () => {
+    carbonAvailable = Boolean(carbonScene);
+    syncRenderer();
+    refresh();
+  }, options);
+
+  const resize = new ResizeObserver(queueDraw);
+  resize.observe(canvas);
+  initializeScene();
+  return {
+    select,
+    destroy() {
+      listeners.abort();
+      resize.disconnect();
+      cancelAnimationFrame(nextFrame);
+      scene?.destroy();
+      carbonScene?.destroy();
+    },
+  };
 }
