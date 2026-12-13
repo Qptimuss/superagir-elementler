@@ -131,6 +131,9 @@ details p { margin-top: 9px; }
 .shape-lab .filters select { max-width: 100%; }
 .contraction {
   --cloud-accent: #7451cb;
+  --contraction-readout-size: 184px;
+  --contraction-controls-size: 60px;
+  --contraction-panel-duration: 240ms;
   margin-block: 24px 30px;
   border: 1px solid var(--line);
   border-radius: 17px;
@@ -144,16 +147,58 @@ details p { margin-top: 9px; }
 }
 .contraction-header h2 { font-size: clamp(1.32rem, 3vw, 1.72rem); }
 .contraction-header [data-contraction-fullscreen] { min-height: 44px; }
+.contraction-presentation-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.contraction-presentation-tools button[aria-expanded="true"] { background: var(--violet); color: var(--purple); }
+.contraction-panel-sizes { position: relative; z-index: 3; }
+.contraction-panel-sizes summary {
+  display: grid; place-content: center; min-height: 44px; padding-inline: 9px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--white);
+}
+.contraction-panel-sizes > div {
+  position: absolute; right: 0; top: calc(100% + 6px); width: min(230px, 70vw);
+  display: grid; gap: 5px; padding: 12px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--white); box-shadow: 0 8px 25px #211a3b25; font-size: .84rem;
+}
 .contraction:is(:fullscreen, .contraction-expanded) {
   display: flex; flex-direction: column; margin: 0; width: 100%; height: 100%;
   border: 0; border-radius: 0; overflow: auto; overscroll-behavior: contain;
 }
 .contraction.contraction-expanded { position: fixed; inset: 0; z-index: 5; }
 html:has(.contraction-expanded) { overflow: hidden; }
-.contraction:is(:fullscreen, .contraction-expanded) .contraction-grid { flex: 1 0 auto; }
-.contraction:is(:fullscreen, .contraction-expanded) .contraction-stage canvas { position: absolute; inset: 0; height: 100%; }
-.contraction:is(:fullscreen, .contraction-expanded) .contraction-controls {
-  position: sticky; bottom: 0; z-index: 1; background: var(--white); border-top: 1px solid var(--line);
+.contraction:is(:fullscreen, .contraction-expanded) {
+  > .contraction-header { padding: 6px 12px; gap: 5px 12px; z-index: 3; }
+  > .contraction-header h2 { font-size: clamp(1rem, 2.4vw, 1.35rem); }
+  .contraction-grid {
+    position: relative; flex: 1 0 auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--contraction-readout-size));
+    transition: grid-template-columns var(--contraction-panel-duration) ease;
+  }
+  .contraction-stage canvas { position: absolute; inset: 0; height: 100%; }
+  .contraction-readout-frame { overflow: hidden; }
+  .contraction-readout {
+    width: var(--contraction-readout-size); height: 100%; min-height: 0; align-content: start;
+    gap: 10px; padding: 14px 12px; overflow: auto; transition: transform var(--contraction-panel-duration) ease;
+  }
+  .contraction-readout h3, .contraction-description { font-size: .85rem; }
+  .contraction-value { font-size: clamp(2rem, 4vw, 2.8rem); }
+  .contraction-description { padding-top: 8px; }
+  .contraction-controls-frame {
+    display: grid; grid-template-rows: 1fr; position: sticky; bottom: 0; z-index: 1;
+    transition: grid-template-rows var(--contraction-panel-duration) ease;
+  }
+  .contraction-controls-frame > div { min-height: 0; overflow: hidden; }
+  .contraction-controls {
+    min-height: var(--contraction-controls-size); padding: 5px 12px; gap: 4px 12px;
+    align-content: center; background: var(--white); border-top: 1px solid var(--line);
+    transition: transform var(--contraction-panel-duration) ease;
+  }
+  .contraction-controls input { height: 24px; }
+  .contraction-controls .primary { min-width: 0; }
+  .contraction-range label, .contraction-range div { font-size: .78rem; }
+  &.contraction-hide-readout .contraction-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 0px); }
+  &.contraction-hide-readout .contraction-readout { transform: translateX(100%); }
+  &.contraction-hide-controls .contraction-controls-frame { grid-template-rows: 0fr; }
+  &.contraction-hide-controls .contraction-controls { transform: translateY(100%); }
 }
 .contraction-switch, .contraction-camera { display: flex; gap: 8px; }
 .contraction-switch button, .contraction-camera button, .contraction-controls button { min-width: 44px; min-height: 44px; }
@@ -179,6 +224,7 @@ html:has(.contraction-expanded) { overflow: hidden; }
 .contraction-camera button { background: #211a3b; color: #faf7ff; border-color: #655681; padding-inline: 9px; }
 .contraction-camera button:hover { background: #352854; }
 .contraction-error { position: absolute; inset: 40% 15px auto; text-align: center; pointer-events: none; }
+.contraction-readout-frame { display: grid; min-width: 0; }
 .contraction-readout {
   display: grid; align-content: center; gap: 16px;
   padding: clamp(16px, 3vw, 31px); background: #f3effa;
@@ -204,6 +250,26 @@ html:has(.contraction-expanded) { overflow: hidden; }
   .contraction-grid { grid-template-columns: minmax(0, 1fr); }
   .contraction-readout { gap: 10px; }
   #contraction-camera-hint { bottom: 63px; left: 14px; }
+  .contraction:is(:fullscreen, .contraction-expanded) {
+    > .contraction-header { position: relative; display: block; }
+    > .contraction-header h2 { display: grid; align-content: center; min-height: 44px; padding-right: 130px; }
+    [data-contraction-fullscreen] { position: absolute; top: 6px; right: 12px; }
+    .contraction-header .contraction-actions { gap: 6px; }
+    .contraction-presentation-tools button, .contraction-panel-sizes summary {
+      padding-inline: 7px; font-size: .83rem;
+    }
+    .contraction-grid, &.contraction-hide-readout .contraction-grid { grid-template-columns: minmax(0, 1fr); }
+    .contraction-readout-frame {
+      position: absolute; inset: 0 0 56px auto; z-index: 1;
+      width: min(var(--contraction-readout-size), 65vw);
+      transition: width var(--contraction-panel-duration) ease;
+    }
+    .contraction-readout { width: min(var(--contraction-readout-size), 65vw); }
+    &.contraction-hide-readout .contraction-readout-frame { width: 0; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contraction { --contraction-panel-duration: 0ms; }
 }
 .relativity-lab { scroll-margin-top: 18px; }
 .step-body { padding: 8px 16px 12px; }

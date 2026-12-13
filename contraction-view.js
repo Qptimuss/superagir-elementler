@@ -25,6 +25,19 @@ export function contractionMarkup() {
           <button type="button" data-orbital="1s" aria-pressed="true">1s</button>
           <button type="button" data-orbital="2p12" aria-pressed="false">2p₁/₂</button>
         </div>
+        <div class="contraction-presentation-tools" hidden>
+          <button type="button" data-panel-toggle="readout" aria-controls="contraction-readout" aria-expanded="true">Hız paneli</button>
+          <button type="button" data-panel-toggle="controls" aria-controls="contraction-controls" aria-expanded="true">Alt kontroller</button>
+          <details class="contraction-panel-sizes">
+            <summary>Boyutlar</summary>
+            <div>
+              <label for="contraction-readout-width">Hız paneli genişliği</label>
+              <input id="contraction-readout-width" data-panel-size="readout" type="range" min="152" max="300" value="184">
+              <label for="contraction-controls-height">Alt panel yüksekliği</label>
+              <input id="contraction-controls-height" data-panel-size="controls" type="range" min="60" max="150" value="60">
+            </div>
+          </details>
+        </div>
         <button type="button" data-contraction-fullscreen aria-pressed="false">Tam ekran</button>
       </div>
     </header>
@@ -40,7 +53,7 @@ export function contractionMarkup() {
         </div>
         <p id="contraction-camera-hint">Sürükle veya ok tuşlarını kullan.</p>
       </div>
-      <aside class="contraction-readout">
+      <div class="contraction-readout-frame" id="contraction-readout"><aside class="contraction-readout">
         <div class="contraction-speed">
           <h3>Tahmini elektron hızı</h3>
           <p class="contraction-value" aria-live="polite"></p>
@@ -50,9 +63,9 @@ export function contractionMarkup() {
         </div>
         <p class="contraction-description"></p>
         <p class="contraction-note">Noktalar ve yüzey orbitalin biçimini gösterir. Ölçek ve titreşim öğretim amaçlıdır.</p>
-      </aside>
+      </aside></div>
     </div>
-    <div class="contraction-controls">
+    <div class="contraction-controls-frame" id="contraction-controls"><div><div class="contraction-controls">
       <div class="contraction-actions">
         <button type="button" class="primary" data-contraction-play>Büzülmeyi oynat</button>
         <button type="button" data-vibration hidden>Titreşimi durdur</button>
@@ -65,15 +78,17 @@ export function contractionMarkup() {
         <input id="contraction-progress" type="range" min="0" max="100" step="1" value="0">
         <div aria-hidden="true"><span>Başlangıç</span><span>Büzülmüş</span></div>
       </div>
-    </div>
+    </div></div></div>
   </section>`;
 }
 
 export function mountContraction(root) {
   let canvas = root.querySelector('canvas');
-  const slider = root.querySelector('input');
+  const slider = root.querySelector('#contraction-progress');
   const play = root.querySelector('[data-contraction-play]');
   const fullscreen = root.querySelector('[data-contraction-fullscreen]');
+  const presentationTools = root.querySelector('.contraction-presentation-tools');
+  const panelToggles = [...presentationTools.querySelectorAll('[data-panel-toggle]')];
   const vibrationButton = root.querySelector('[data-vibration]');
   const choices = [...root.querySelectorAll('[data-orbital]')];
   const views = [...root.querySelectorAll('[data-mode]')];
@@ -94,7 +109,7 @@ export function mountContraction(root) {
     if (reduced.matches) play.textContent = progress >= 1 ? 'Başlangıcı göster' : 'Büzülmüş hâli göster';
     else play.textContent = playing ? 'Duraklat' : progress >= 1 ? 'Yeniden oynat' : progress ? 'Sürdür' : 'Büzülmeyi oynat';
     vibrationButton.hidden = reduced.matches || progress === 0 || playing;
-    vibrationButton.disabled = mode === 'surface' || !error.hidden;
+    vibrationButton.disabled = !error.hidden;
     vibrationButton.textContent = vibrating ? 'Titreşimi durdur' : 'Titreşimi sürdür';
   }
 
@@ -124,15 +139,15 @@ export function mountContraction(root) {
         updatePlay();
       }
     }
-    const movingPoints = (playing || vibrating) && mode !== 'surface';
-    if (movingPoints) phase += (Math.min(elapsed, 50) / 1000) * (4 + 26 * progress) * Math.sqrt(1 / models[layer].shell);
+    const movingOrbital = playing || vibrating;
+    if (movingOrbital) phase += (Math.min(elapsed, 50) / 1000) * (4 + 26 * progress) * Math.sqrt(1 / models[layer].shell);
     const eased = progress * progress * (3 - 2 * progress);
     const moving = scene.draw({
       yaw, pitch, zoom: 40, mode, layer: layer === '1s' ? '1s' : '2p', phase,
       cloudScale: startScale + (models[layer].endScale - startScale) * eased,
       vibration: phase ? 0.003 + 0.021 * eased : 0,
     }, now);
-    if (playing || movingPoints || moving) queueDraw();
+    if (movingOrbital || moving) queueDraw();
   }
 
   function queueDraw() {
@@ -175,8 +190,26 @@ export function mountContraction(root) {
     const active = document.fullscreenElement === root || root.classList.contains('contraction-expanded');
     fullscreen.setAttribute('aria-pressed', String(active));
     fullscreen.textContent = active ? 'Tam ekrandan çık' : 'Tam ekran';
+    presentationTools.hidden = !active;
+    if (!active) presentationTools.querySelector('details').open = false;
+    for (const toggle of panelToggles) {
+      const closed = root.classList.contains('contraction-hide-' + toggle.dataset.panelToggle);
+      toggle.setAttribute('aria-expanded', String(!closed));
+      root.querySelector('#' + toggle.getAttribute('aria-controls')).inert = active && closed;
+    }
     queueDraw();
   }
+
+  presentationTools.addEventListener('click', event => {
+    const toggle = event.target.closest('[data-panel-toggle]');
+    if (!toggle) return;
+    root.classList.toggle('contraction-hide-' + toggle.dataset.panelToggle);
+    updateFullscreen();
+  }, options);
+  presentationTools.addEventListener('input', event => {
+    const size = event.target.dataset.panelSize;
+    if (size) root.style.setProperty('--contraction-' + size + '-size', event.target.valueAsNumber + 'px');
+  }, options);
 
   fullscreen.addEventListener('click', async () => {
     if (document.fullscreenElement === root) {
@@ -292,7 +325,7 @@ export function mountContraction(root) {
 
   updateModel();
   setAvailable(false, '3B sahne yükleniyor…');
-  import('./carbon-scene.js?v=2').then(({ createContractionScene }) => {
+  import('./carbon-scene.js?v=4').then(({ createContractionScene }) => {
     if (listeners.signal.aborted) return;
     createScene = createContractionScene;
     mountScene();

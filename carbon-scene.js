@@ -48,11 +48,14 @@ const pointsFragment = `
 `;
 
 const surfaceVertex = `
+  uniform float phase;
+  uniform float vibration;
   varying vec3 litNormal;
   varying vec3 viewDirection;
 
   void main() {
-    vec4 viewPoint = modelViewMatrix * vec4(position, 1.0);
+    float ripple = sin(0.78 * phase + dot(position, vec3(5.0, 7.0, 9.0))) * vibration;
+    vec4 viewPoint = modelViewMatrix * vec4(position + normal * ripple, 1.0);
     litNormal = normalize(normalMatrix * normal);
     viewDirection = -viewPoint.xyz;
     gl_Position = projectionMatrix * viewPoint;
@@ -149,7 +152,7 @@ function orbital(scene, key, color, axis, geometry, particleGeometry) {
     toneMapped: false,
   }));
   const surface = new Mesh(geometry, new ShaderMaterial({
-    uniforms: { tint: { value: new Color(color) }, opacity: { value: 1 } },
+    uniforms: { tint: { value: new Color(color) }, opacity: { value: 1 }, phase: { value: 0 }, vibration: { value: 0 } },
     vertexShader: surfaceVertex,
     fragmentShader: surfaceFragment,
     transparent: true,
@@ -307,9 +310,13 @@ export function createContractionScene(canvas, softwareOnly = false) {
         const cx = screenX(), cy = screenY();
         contour.fill(0);
         const vertices = item.surface.geometry.getAttribute('position').array;
+        const normals = item.surface.geometry.getAttribute('normal').array;
+        const surfaceMotion = vibration * stageScale * 0.26;
         // Sample the outline of each projected Carbon mesh in angular bins.
         for (let i = 0; i < vertices.length; i += 3) {
-          point.set(vertices[i], vertices[i + 1], vertices[i + 2]).applyMatrix4(transform);
+          const x = vertices[i], y = vertices[i + 1], z = vertices[i + 2];
+          const ripple = Math.sin(0.78 * phase + 5 * x + 7 * y + 9 * z) * surfaceMotion;
+          point.set(x + normals[i] * ripple, y + normals[i + 1] * ripple, z + normals[i + 2] * ripple).applyMatrix4(transform);
           const dx = screenX() - cx, dy = screenY() - cy;
           const bin = Math.round(Math.atan2(dy, dx) / tau * contour.length + contour.length) % contour.length;
           contour[bin] = Math.max(contour[bin], dx * dx + dy * dy);
@@ -443,12 +450,15 @@ export function createCarbonScene(canvas, { contraction = false } = {}) {
       item.surface.visible = mode !== 'dots' && showSurface > 0.005;
       item.points.visible = mode !== 'surface' || currentZoom > 58;
       item.surface.material.uniforms.opacity.value = (mode === 'surface' ? 0.96 : 0.43) * showSurface;
+      const amplitude = reduce ? 0 : vibration * (isS ? 0.16 : 1);
+      item.surface.material.uniforms.phase.value = phase;
+      item.surface.material.uniforms.vibration.value = amplitude * 0.26;
       item.points.material.uniforms.opacity.value = 0.76 * pointFade *
         (mode === 'surface' ? smooth(58, 71, currentZoom) : 1);
       item.points.material.uniforms.sprite.value = pointSize;
       item.points.material.uniforms.pixelRatio.value = dpr;
       item.points.material.uniforms.phase.value = phase;
-      item.points.material.uniforms.vibration.value = reduce ? 0 : vibration * (isS ? 0.16 : 1);
+      item.points.material.uniforms.vibration.value = amplitude;
       item.viewDepth = depthPoint.setFromMatrixPosition(item.group.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
     }
     // Sort lobe centres in camera space so nearer translucent clouds cover farther lobes.
