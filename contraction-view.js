@@ -68,7 +68,7 @@ export function contractionMarkup() {
     <div class="contraction-controls-frame" id="contraction-controls"><div><div class="contraction-controls">
       <div class="contraction-actions">
         <button type="button" class="primary" data-contraction-play>Büzülmeyi oynat</button>
-        <button type="button" data-vibration hidden>Titreşimi durdur</button>
+        <button type="button" data-vibration disabled>Titreşimi sürdür</button>
         <div class="contraction-switch" role="group" aria-label="Orbital görünümü">
           ${viewNames.map(([mode, label]) => `<button type="button" data-mode="${mode}" aria-pressed="${mode === 'combined'}">${label}</button>`).join('')}
         </div>
@@ -107,26 +107,37 @@ export function mountContraction(root) {
   let yaw = defaultYaw, pitch = defaultPitch;
   let scene, createScene, frame = 0, lastTime, pointer;
   let playing = false, vibrating = false;
-  let displayedCharge, displayedLayer;
+  let displayedCharge, displayedLayer, targetSpeed, renderedSpeed;
+
+  function drawSpeed(elapsed) {
+    const previous = renderedSpeed;
+    if (previous === targetSpeed) return false;
+    if (previous === undefined || reduced.matches || !scene || Math.abs(targetSpeed - previous) < 0.0004) {
+      renderedSpeed = targetSpeed;
+    } else {
+      renderedSpeed += (targetSpeed - previous) * (1 - Math.exp(-elapsed / 65));
+    }
+    speedValue.textContent = percentage.format(renderedSpeed);
+    speedMeter.style.width = 100 * renderedSpeed + '%';
+    return renderedSpeed !== targetSpeed;
+  }
 
   function updateSpeed() {
     const charge = Math.round(startCharge + (endCharge - startCharge) * progress);
     if (charge === displayedCharge && layer === displayedLayer) return;
     displayedCharge = charge;
     displayedLayer = layer;
-    const speed = charge * fineStructure / models[layer].shell;
-    const formattedSpeed = percentage.format(speed);
+    targetSpeed = charge * fineStructure / models[layer].shell;
     chargeLabel.textContent = charge === endCharge ? `Oganesson örneği · Z = ${charge}` : `Çekirdek yükü · Z = ${charge}`;
-    speedValue.textContent = formattedSpeed;
-    speedMeter.style.width = 100 * speed + '%';
-    slider.setAttribute('aria-valuetext', `Çekirdek yükü ${charge}, ışık hızına oranı ${formattedSpeed}`);
+    slider.setAttribute('aria-valuetext', `Çekirdek yükü ${charge}, ışık hızına oranı ${percentage.format(targetSpeed)}`);
+    if (!scene || reduced.matches) drawSpeed(0);
   }
 
   function updatePlay() {
     if (reduced.matches) play.textContent = progress >= 1 ? 'Başlangıcı göster' : 'Büzülmüş hâli göster';
     else play.textContent = playing ? 'Duraklat' : progress >= 1 ? 'Yeniden oynat' : progress ? 'Sürdür' : 'Büzülmeyi oynat';
-    vibrationButton.hidden = reduced.matches || progress === 0 || playing;
-    vibrationButton.disabled = !error.hidden;
+    vibrationButton.hidden = reduced.matches;
+    vibrationButton.disabled = !error.hidden || progress === 0 || playing || mode === 'surface';
     vibrationButton.textContent = vibrating ? 'Titreşimi durdur' : 'Titreşimi sürdür';
   }
 
@@ -154,15 +165,16 @@ export function mountContraction(root) {
         updatePlay();
       }
     }
-    const movingOrbital = playing || vibrating;
-    if (movingOrbital) phase += (Math.min(elapsed, 50) / 1000) * (5.5 + 32 * progress) * Math.sqrt(1 / models[layer].shell);
+    const movingPoints = (playing || vibrating) && mode !== 'surface';
+    if (movingPoints) phase += (Math.min(elapsed, 50) / 1000) * (5.5 + 32 * progress) * Math.sqrt(1 / models[layer].shell);
+    const speedMoving = drawSpeed(elapsed);
     const eased = progress * progress * (3 - 2 * progress);
     const moving = scene.draw({
       yaw, pitch, zoom: 40, mode, layer: layer === '1s' ? '1s' : '2p', phase,
       cloudScale: startScale + (models[layer].endScale - startScale) * eased,
       vibration: phase ? 0.003 + 0.021 * eased : 0,
     }, now);
-    if (movingOrbital || moving) queueDraw();
+    if (playing || movingPoints || moving || speedMoving) queueDraw();
   }
 
   function queueDraw() {
@@ -342,7 +354,7 @@ export function mountContraction(root) {
   updateModel();
   updateSpeed();
   setAvailable(false, '3B sahne yükleniyor…');
-  import('./carbon-scene.js?v=4').then(({ createContractionScene }) => {
+  import('./carbon-scene.js?v=6').then(({ createContractionScene }) => {
     if (listeners.signal.aborted) return;
     createScene = createContractionScene;
     mountScene();

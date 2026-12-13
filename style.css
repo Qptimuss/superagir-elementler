@@ -193,7 +193,6 @@ html:has(.contraction-expanded) { overflow: hidden; }
     transition: transform var(--contraction-panel-duration) ease;
   }
   .contraction-controls input { height: 24px; }
-  .contraction-controls .primary { min-width: 0; }
   .contraction-range label, .contraction-range div { font-size: .78rem; }
   &.contraction-hide-readout .contraction-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 0px); }
   &.contraction-hide-readout .contraction-readout { transform: translateX(100%); }
@@ -240,8 +239,8 @@ html:has(.contraction-expanded) { overflow: hidden; }
 .contraction-description { border-top: 1px solid var(--line); padding-top: 14px; font-size: .94rem; }
 .contraction-controls { justify-content: start; }
 .contraction-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-.contraction-actions .primary { min-width: 170px; }
-.contraction [data-vibration] { padding-inline: 9px; }
+.contraction-controls [data-contraction-play] { width: 10.5rem; padding-inline: 8px; }
+.contraction-controls [data-vibration] { width: 9.25rem; padding-inline: 8px; }
 .contraction-range { display: grid; flex: 1 1 220px; min-width: 0; }
 .contraction-range label { font-size: .89rem; font-weight: 700; }
 .contraction-range input { height: 32px; margin: 0; accent-color: var(--cloud-accent); }
@@ -250,6 +249,8 @@ html:has(.contraction-expanded) { overflow: hidden; }
   .contraction-grid { grid-template-columns: minmax(0, 1fr); }
   .contraction-readout { gap: 10px; }
   #contraction-camera-hint { bottom: 63px; left: 14px; }
+  .contraction-controls [data-contraction-play] { width: 8.75rem; font-size: .85rem; }
+  .contraction-controls [data-vibration] { width: 8.25rem; font-size: .85rem; }
   .contraction:is(:fullscreen, .contraction-expanded) {
     > .contraction-header { position: relative; display: block; }
     > .contraction-header h2 { display: grid; align-content: center; min-height: 44px; padding-right: 130px; }
