@@ -1,10 +1,11 @@
 import { chapters, lessons, sources, startingPoints } from './lessons.js';
 import { mountLab, mountPlate, orbitals } from './orbitals.js';
-import { mountData } from './data-view.js';
+import { mountData } from './data-view.js?v=13';
 import { mountShapes, shapesMarkup } from './orbital-shapes.js';
 import { mountAtom } from './atom-view.js';
 import { lessonActivity, mountActivity } from './lesson-labs.js';
 import { contractionMarkup, mountContraction } from './contraction-view.js?v=8';
+import { energyMarkup, mountEnergy } from './orbital-energy.js?v=10';
 
 const main = document.querySelector('main');
 const order = (i) => String(i + 1).padStart(2, '0');
@@ -79,6 +80,7 @@ function lessonPage(index) {
     </div><aside>
       ${content ? `<figure class="lesson-figure">${content}<figcaption>${l.visual[0]}</figcaption></figure>` : ''}
       ${l.link ? `<a class="button lesson-link" href="${l.link[0]}">${l.link[1]} <span aria-hidden="true">→</span></a>` : ''}
+      ${l.id === 'grup-benzerligi' ? '<a class="button lesson-link" href="#/laboratuvar/enerji">Orbital enerji diyagramını aç →</a>' : ''}
     </aside></div>
     <nav class="lesson-actions" aria-label="Dersler arasında geçiş">
       <a class="button" href="${index ? lessonURL(index - 1) : '#/'}">← ${index ? 'Önceki ders' : 'Tüm konular'}</a>
@@ -90,11 +92,12 @@ function lessonPage(index) {
   if (l.orbital && !activity) return mountPlate(main.querySelector('#lesson-plate'), l.orbital);
 }
 
-function labPage(type) {
+function labPage(type, section) {
   main.innerHTML = `<div class="container page">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Orbital Laboratuvarı</span></div>
     <header class="page-head"><h1>Orbital Laboratuvarı</h1><p>Önce orbitallerin şekillerine bak, sonra güçlü çekirdek çekiminin dağılımı nasıl değiştirebildiğini incele.</p></header>
     <button type="button" class="lesson-link" id="jump-compare">Büzülme ve genişlemeyi karşılaştır ↓</button>
+    <button type="button" class="lesson-link" id="jump-energy">Orbital enerji diyagramını incele ↓</button>
     <a class="button lesson-link" href="#/atom">Orbitalleri bir atomda gör →</a>
     ${shapesMarkup()}
     <section class="relativity-lab" aria-labelledby="relativity-title">
@@ -119,6 +122,7 @@ function labPage(type) {
       <div id="radial-chart"></div><p id="orbital-explanation" class="note"></p>
       <p class="note">Eğri ve bulut öğretim amaçlı temsillerdir. Ölçek değişimi örnek amaçlıdır. Noktalar elektron bulma olasılığını gösterir.</p>
     </section></section>
+    ${energyMarkup()}
     <div class="quick-actions lesson-link"><a class="button" href="#/ders/${['d', 'f'].includes(type) ? 'dolayli-etki' : 'dogrudan-etki'}">İlgili derse git</a>
       <a class="button" href="#/veri/karsilastir/82/114">Pb ve Fl verilerini karşılaştır →</a></div>
   </div>`;
@@ -127,10 +131,16 @@ function labPage(type) {
     heading.focus();
     heading.scrollIntoView();
   });
+  main.querySelector('#jump-energy').addEventListener('click', () => {
+    const heading = main.querySelector('#energy-levels-title');
+    heading.focus();
+    heading.scrollIntoView();
+  });
   main.querySelector('#orbital-type').addEventListener('change', (e) => { location.hash = '#/laboratuvar/' + e.target.value; });
   const cleanShapes = mountShapes(main);
   const cleanLab = mountLab(main, type);
-  if (location.hash.split('/')[2]) requestAnimationFrame(() => main.querySelector('#relativity-title')?.scrollIntoView());
+  mountEnergy(main);
+  if (section) requestAnimationFrame(() => main.querySelector(section === 'enerji' ? '#energy-levels-title' : '#relativity-title')?.scrollIntoView());
   return () => { cleanLab(); cleanShapes(); };
 }
 
@@ -167,13 +177,13 @@ function render() {
   });
   if (!page) cleanup = home();
   else if (page === 'ders' && index >= 0) cleanup = lessonPage(index);
-  else if (page === 'laboratuvar') cleanup = labPage(Object.hasOwn(orbitals, arg) ? arg : 's');
+  else if (page === 'laboratuvar') cleanup = labPage(Object.hasOwn(orbitals, arg) ? arg : 's', arg);
   else if (page === 'atom') {
     atomView = mountAtom(main);
     atomView.select(arg);
     cleanup = atomView.destroy;
   }
-  else if (page === 'veri') mountData(main, arg, id, other);
+  else if (page === 'veri') cleanup = mountData(main, arg, id, other);
   else if (page === 'kaynaklar') sourcePage();
   else main.innerHTML = '<div class="container not-found"><h1>Sayfa bulunamadı</h1><a href="#/">Konulara dön</a></div>';
   document.title = main.querySelector('h1').textContent + ' · Orbital Atlas';

@@ -1,5 +1,6 @@
 import { blockRows, elements, types } from './elements.js';
 import { sources } from './lessons.js';
+import { mountIonizationTrend, trendURL } from './ionization-trend.js?v=13';
 
 const tabs = [
   ['grafik', 'İyonlaşma grafiği'], ['karsilastir', 'Karşılaştır'],
@@ -204,12 +205,18 @@ function blocks(root) {
 
 export function mountData(main, type, id, other) {
   const active = tabs.some(([key]) => key === type) ? type : 'grafik';
+  const trend = active === 'grafik' && id === 'sapma';
   main.innerHTML = `<div class="container page">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Veri Keşfi</span></div>
     <header class="page-head"><h1>Veri Keşfi</h1><p>Periyodik eğilimleri karşılaştır ve 118’den sonra önerilen elektron dizilimlerinin kaynaklarına ulaş.</p></header>
     <nav class="tabs" aria-label="Veri araçları">${tabs.map(([key, label]) => `<a href="${viewURL(key)}" ${active === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
+    ${active === 'grafik' ? `<nav class="tabs trend-modes" aria-label="İyonlaşma grafiği görünümleri">
+      <a href="${viewURL('grafik')}" ${trend ? '' : 'aria-current="page"'}>Atom numarasına göre</a>
+      <a href="${trendURL()}" ${trend ? 'aria-current="page"' : ''}>Grup eğilimi ve sapma</a>
+    </nav>` : ''}
     <div class="data-panel"></div></div>`;
   const root = main.querySelector('.data-panel');
+  if (trend) return mountIonizationTrend(root, other);
   if (active === 'karsilastir') compare(root, validZ(id, 82), validZ(other, 114));
   else if (active === 'matris') matrix(root, id);
   else if (active === 'bloklar') blocks(root);
