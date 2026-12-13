@@ -5,11 +5,11 @@ const startScale = 1.075;
 const models = {
   '1s': {
     label: '1s', shell: 1,
-    endScale: 0.64,
+    endScale: 0.60,
     description: '1s yüzeyi küresel kalır. Yüzey büzüldükçe içindeki noktalar sıklaşır ve titreşimleri artar.',
   },
   '2p12': {
-    label: '2p₁/₂', shell: 2, endScale: 0.765,
+    label: '2p₁/₂', shell: 2, endScale: 0.72,
     description: 'Büzülmeyi izlemek için 2p₁/₂, karbon modelindeki temsili 2p papyonuyla çizilir. İki lob birden çekirdeğe doğru küçülür.',
   },
 };
@@ -172,7 +172,7 @@ export function mountContraction(root) {
     const moving = scene.draw({
       yaw, pitch, zoom: 40, mode, layer: layer === '1s' ? '1s' : '2p', phase,
       cloudScale: startScale + (models[layer].endScale - startScale) * eased,
-      vibration: phase ? 0.003 + 0.021 * eased : 0,
+      vibration: phase ? 0.003 + 0.021 * eased - 0.002 * eased ** 2 : 0,
     }, now);
     if (playing || movingPoints || moving || speedMoving) queueDraw();
   }
