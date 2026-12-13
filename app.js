@@ -4,7 +4,7 @@ import { mountData } from './data-view.js';
 import { mountShapes, shapesMarkup } from './orbital-shapes.js';
 import { mountAtom } from './atom-view.js';
 import { lessonActivity, mountActivity } from './lesson-labs.js';
-import { contractionMarkup, mountContraction } from './contraction-view.js?v=7';
+import { contractionMarkup, mountContraction } from './contraction-view.js?v=8';
 
 const main = document.querySelector('main');
 const order = (i) => String(i + 1).padStart(2, '0');
@@ -61,6 +61,7 @@ const diagrams = {
 function lessonPage(index) {
   const l = lessons[index];
   const contraction = l.id === 'dogrudan-etki';
+  const shielding = l.id === 'dolayli-etki';
   const activity = lessonActivity(l.id);
   const content = contraction ? '' : activity || (l.orbital
     ? `<div class="plates"><canvas id="lesson-plate" role="img" aria-label="Orbitalin relativistik ve relativistik olmayan temsilleri"></canvas></div>
@@ -69,7 +70,7 @@ function lessonPage(index) {
   main.innerHTML = `<article class="page container">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Ders ${index + 1} / ${lessons.length}</span></div>
     <header class="page-head"><h1>${l.title}</h1><p>${l.intro}</p></header>
-    ${contraction ? contractionMarkup() : ''}
+    ${contraction || shielding ? contractionMarkup(shielding) : ''}
     <div class="lesson-layout"><div class="lesson-copy">
       ${[startingPoints[l.id], ...l.sections].map(([title, copy]) => `<section><h2>${title}</h2><p>${copy}</p></section>`).join('')}
       <details class="plain-details"><summary>Biraz daha derine in</summary><p>${l.detail}</p></details>
@@ -84,9 +85,9 @@ function lessonPage(index) {
       <a class="button primary" href="${index < lessons.length - 1 ? lessonURL(index + 1) : '#/veri'}">${index < lessons.length - 1 ? 'Sonraki ders' : 'Veri Keşfi'} →</a>
     </nav>
   </article>`;
-  if (contraction) return mountContraction(main.querySelector('.contraction'));
   if (activity) mountActivity(main, l.id);
-  else if (l.orbital) return mountPlate(main.querySelector('#lesson-plate'), l.orbital);
+  if (contraction || shielding) return mountContraction(main.querySelector('.contraction'), shielding);
+  if (l.orbital && !activity) return mountPlate(main.querySelector('#lesson-plate'), l.orbital);
 }
 
 function labPage(type) {

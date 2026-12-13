@@ -13,17 +13,29 @@ const models = {
     description: 'Büzülmeyi izlemek için 2p₁/₂, karbon modelindeki temsili 2p papyonuyla çizilir. İki lob birden çekirdeğe doğru küçülür.',
   },
 };
+const shieldingModels = {
+  d: {
+    label: 'd', endScale: 1.22, shells: ['3d', '4d', '5d', '6d'],
+    shapes: [[-2, 'dₓᵧ'], [1, 'dₓ𝓏'], [-1, 'dᵧ𝓏'], [2, 'd(x²−y²)'], [0, 'd(z²)']],
+  },
+  f: {
+    label: 'f', endScale: 1.26, shells: ['4f', '5f'],
+    shapes: [[-2, 'f(xyz)'], [2, 'f(z(x²−y²))'], [0, 'f(z³)'], [1, 'f(xz²)'], [-1, 'f(yz²)'],
+      [3, 'f(x(x²−3y²))'], [-3, 'f(y(3x²−y²))']],
+  },
+};
 const percentage = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1, style: 'percent' });
 const viewNames = [['combined', 'Birlikte'], ['surface', 'Yüzey'], ['dots', 'Noktalar']];
 
-export function contractionMarkup() {
+export function contractionMarkup(shielding = false) {
+  const orbitals = shielding ? shieldingModels : models;
   return `<section class="contraction" aria-labelledby="contraction-heading">
     <header class="contraction-header">
-      <h2 id="contraction-heading">İç orbitallerin büzülmesi</h2>
+      <h2 id="contraction-heading">${shielding ? 'Perdeleme ve dış orbitallerin genişlemesi' : 'İç orbitallerin büzülmesi'}</h2>
       <div class="contraction-actions">
         <div class="contraction-switch" role="group" aria-label="Gösterilecek orbital">
-          <button type="button" data-orbital="1s" aria-pressed="true">1s</button>
-          <button type="button" data-orbital="2p12" aria-pressed="false">2p₁/₂</button>
+          ${Object.entries(orbitals).map(([key, model], index) =>
+            `<button type="button" data-orbital="${key}" aria-pressed="${index === 0}">${model.label}</button>`).join('')}
         </div>
         <div class="contraction-presentation-tools" hidden>
           <button type="button" data-panel-toggle="readout" aria-controls="contraction-readout" aria-expanded="true">Hız paneli</button>
@@ -43,7 +55,7 @@ export function contractionMarkup() {
     </header>
     <div class="contraction-grid">
       <div class="contraction-stage">
-        <div class="contraction-scene-label" aria-hidden="true"><strong data-orbital-label>1s</strong><span data-contraction-charge>Çekirdek yükü · Z = ${startCharge}</span></div>
+        <div class="contraction-scene-label" aria-hidden="true"><strong data-orbital-label></strong><span data-contraction-charge>${shielding ? 'Oganesson örneği · Z = 118' : `Çekirdek yükü · Z = ${startCharge}`}</span></div>
         <canvas tabindex="0" aria-label="1s olasılık bulutunun üç boyutlu görünümü" aria-describedby="contraction-camera-hint"></canvas>
         <p class="contraction-error" role="status" hidden></p>
         <div class="contraction-camera" role="group" aria-label="Kamera">
@@ -55,36 +67,43 @@ export function contractionMarkup() {
       </div>
       <div class="contraction-readout-frame" id="contraction-readout"><aside class="contraction-readout">
         <div class="contraction-speed">
-          <h3>Tahmini elektron hızı</h3>
+          <h3>${shielding ? 'Dış orbitalin göreli boyutu' : 'Tahmini elektron hızı'}</h3>
           <p class="contraction-value"></p>
-          <p>Işık hızına oranı</p>
+          <p>${shielding ? 'Başlangıç boyutuna göre' : 'Işık hızına oranı'}</p>
           <div class="contraction-meter" aria-hidden="true"><span></span></div>
-          <small>Perdelemesiz tek elektron modeli · v/c ≈ Zα/n</small>
+          <small>${shielding ? 'Temsili genişleme' : 'Perdelemesiz tek elektron modeli · v/c ≈ Zα/n'}</small>
         </div>
+        ${shielding ? `<div class="shielding-options">
+          <label class="field">Alt kabuk<select data-shell></select></label>
+          <label class="field">Orbital biçimi<select data-shape></select></label>
+        </div>` : ''}
         <p class="contraction-description"></p>
-        <p class="contraction-note">Geçişte çekirdek yükü artar. Orbitalin ölçeği ve titreşimi öğretim amaçlıdır.</p>
+        <p class="contraction-note">${shielding ? 'Turkuaz iç elektron bulutu büzülürken d veya f dağılımı genişler. Model, tüm alt kabukların aynı ölçüde genişleyeceğini öngörmez.' : 'Geçişte çekirdek yükü artar. Orbitalin ölçeği ve titreşimi öğretim amaçlıdır.'}</p>
       </aside></div>
     </div>
     <div class="contraction-controls-frame" id="contraction-controls"><div><div class="contraction-controls">
       <div class="contraction-actions">
-        <button type="button" class="primary" data-contraction-play>Büzülmeyi oynat</button>
+        <button type="button" class="primary" data-contraction-play>${shielding ? 'Perdelemeyi oynat' : 'Büzülmeyi oynat'}</button>
         <button type="button" data-vibration disabled>Titreşimi sürdür</button>
         <div class="contraction-switch" role="group" aria-label="Orbital görünümü">
           ${viewNames.map(([mode, label]) => `<button type="button" data-mode="${mode}" aria-pressed="${mode === 'combined'}">${label}</button>`).join('')}
         </div>
       </div>
       <div class="contraction-range">
-        <label for="contraction-progress">Büzülme geçişi</label>
+        <label for="contraction-progress">${shielding ? 'Perdeleme geçişi' : 'Büzülme geçişi'}</label>
         <input id="contraction-progress" type="range" min="0" max="100" step="1" value="0">
-        <div aria-hidden="true"><span>Başlangıç</span><span>Büzülmüş</span></div>
+        <div aria-hidden="true"><span>Başlangıç</span><span>${shielding ? 'Perdeleme artmış' : 'Büzülmüş'}</span></div>
       </div>
     </div></div></div>
   </section>`;
 }
 
-export function mountContraction(root) {
+export function mountContraction(root, shielding = false) {
+  const orbitals = shielding ? shieldingModels : models;
   let canvas = root.querySelector('canvas');
   const slider = root.querySelector('#contraction-progress');
+  const shellSelect = root.querySelector('[data-shell]');
+  const shapeSelect = root.querySelector('[data-shape]');
   const chargeLabel = root.querySelector('[data-contraction-charge]');
   const speedValue = root.querySelector('.contraction-value');
   const speedMeter = root.querySelector('.contraction-meter span');
@@ -103,50 +122,70 @@ export function mountContraction(root) {
   const defaultYaw = -0.43;
   const defaultPitch = 0.17;
   const duration = 2600;
-  let layer = '1s', mode = 'combined', progress = 0, phase = 0;
+  let layer = shielding ? 'd' : '1s', mode = 'combined', progress = 0, phase = 0;
   let yaw = defaultYaw, pitch = defaultPitch;
   let scene, createScene, frame = 0, lastTime, pointer;
   let playing = false, vibrating = false;
-  let displayedCharge, displayedLayer, targetSpeed, renderedSpeed;
+  let displayedCharge, displayedLayer, targetReading, renderedReading;
 
-  function drawSpeed(elapsed) {
-    const previous = renderedSpeed;
-    if (previous === targetSpeed) return false;
-    if (previous === undefined || reduced.matches || !scene || Math.abs(targetSpeed - previous) < 0.0004) {
-      renderedSpeed = targetSpeed;
-    } else {
-      renderedSpeed += (targetSpeed - previous) * (1 - Math.exp(-elapsed / 65));
-    }
-    speedValue.textContent = percentage.format(renderedSpeed);
-    speedMeter.style.width = 100 * renderedSpeed + '%';
-    return renderedSpeed !== targetSpeed;
+  function orbitalScale() {
+    const start = shielding ? 1 : startScale;
+    const eased = progress * progress * (3 - 2 * progress);
+    return start + (orbitals[layer].endScale - start) * eased;
   }
 
-  function updateSpeed() {
+  function drawReading(elapsed) {
+    const previous = renderedReading;
+    if (previous === targetReading) return false;
+    if (previous === undefined || reduced.matches || !scene || Math.abs(targetReading - previous) < 0.0004) {
+      renderedReading = targetReading;
+    } else {
+      renderedReading += (targetReading - previous) * (1 - Math.exp(-elapsed / 65));
+    }
+    speedValue.textContent = percentage.format(renderedReading);
+    const fill = shielding ? (renderedReading - 1) / (orbitals[layer].endScale - 1) : renderedReading;
+    speedMeter.style.width = 100 * Math.max(0, Math.min(1, fill)) + '%';
+    return renderedReading !== targetReading;
+  }
+
+  function updateReading() {
+    if (shielding) {
+      targetReading = orbitalScale();
+      slider.setAttribute('aria-valuetext', `Başlangıç boyutuna oranı ${percentage.format(targetReading)}`);
+      if (!scene || reduced.matches) drawReading(0);
+      return;
+    }
     const charge = Math.round(startCharge + (endCharge - startCharge) * progress);
     if (charge === displayedCharge && layer === displayedLayer) return;
     displayedCharge = charge;
     displayedLayer = layer;
-    targetSpeed = charge * fineStructure / models[layer].shell;
+    targetReading = charge * fineStructure / orbitals[layer].shell;
     chargeLabel.textContent = charge === endCharge ? `Oganesson örneği · Z = ${charge}` : `Çekirdek yükü · Z = ${charge}`;
-    slider.setAttribute('aria-valuetext', `Çekirdek yükü ${charge}, ışık hızına oranı ${percentage.format(targetSpeed)}`);
-    if (!scene || reduced.matches) drawSpeed(0);
+    slider.setAttribute('aria-valuetext', `Çekirdek yükü ${charge}, ışık hızına oranı ${percentage.format(targetReading)}`);
+    if (!scene || reduced.matches) drawReading(0);
   }
 
   function updatePlay() {
-    if (reduced.matches) play.textContent = progress >= 1 ? 'Başlangıcı göster' : 'Büzülmüş hâli göster';
-    else play.textContent = playing ? 'Duraklat' : progress >= 1 ? 'Yeniden oynat' : progress ? 'Sürdür' : 'Büzülmeyi oynat';
+    if (reduced.matches) play.textContent = progress >= 1 ? 'Başlangıcı göster' : shielding ? 'Genişlemiş hâli göster' : 'Büzülmüş hâli göster';
+    else play.textContent = playing ? 'Duraklat' : progress >= 1 ? 'Yeniden oynat' : progress ? 'Sürdür' : shielding ? 'Perdelemeyi oynat' : 'Büzülmeyi oynat';
     vibrationButton.hidden = reduced.matches;
     vibrationButton.disabled = !error.hidden || progress === 0 || playing || mode === 'surface';
     vibrationButton.textContent = vibrating ? 'Titreşimi durdur' : 'Titreşimi sürdür';
   }
 
   function updateModel() {
-    const model = models[layer];
+    const model = orbitals[layer];
     root.dataset.orbital = layer;
-    root.querySelector('[data-orbital-label]').textContent = model.label;
-    root.querySelector('.contraction-description').textContent = model.description;
-    canvas.setAttribute('aria-label', model.label + ' olasılık bulutunun üç boyutlu görünümü');
+    const all = shielding && shellSelect.value === 'all';
+    const filled = shielding && shapeSelect.value === 'filled';
+    const label = shielding ? all ? layer + ' alt kabukları' : shellSelect.value : model.label;
+    root.querySelector('[data-orbital-label]').textContent = label;
+    root.querySelector('.contraction-description').textContent = all || filled
+      ? 'Dolu alt kabukların toplam yoğunluğu küreseldir. Bu görünümde alt kabuklar iç içe gösterilir.'
+      : shielding ? 'İç elektronlar perdelemeyi artırdığında dış orbital çekirdeğin çekimini daha zayıf hissedebilir ve genişleyebilir.'
+        : model.description;
+    if (shielding) shapeSelect.disabled = all;
+    canvas.setAttribute('aria-label', label + ' olasılık bulutunun üç boyutlu görünümü');
     choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.orbital === layer)));
   }
 
@@ -158,7 +197,7 @@ export function mountContraction(root) {
     if (playing) {
       progress = Math.min(1, progress + elapsed / duration);
       slider.value = Math.round(progress * 100);
-      updateSpeed();
+      updateReading();
       if (progress >= 1) {
         playing = false;
         vibrating = true;
@@ -166,13 +205,14 @@ export function mountContraction(root) {
       }
     }
     const movingPoints = (playing || vibrating) && mode !== 'surface';
-    if (movingPoints) phase += (Math.min(elapsed, 50) / 1000) * (5.5 + 32 * progress) * Math.sqrt(1 / models[layer].shell);
-    const speedMoving = drawSpeed(elapsed);
+    const frequency = shielding ? 24 - 8 * progress : (5.5 + 32 * progress) * Math.sqrt(1 / orbitals[layer].shell);
+    if (movingPoints) phase += (Math.min(elapsed, 50) / 1000) * frequency;
+    const speedMoving = drawReading(elapsed);
     const eased = progress * progress * (3 - 2 * progress);
     const moving = scene.draw({
-      yaw, pitch, zoom: 40, mode, layer: layer === '1s' ? '1s' : '2p', phase,
-      cloudScale: startScale + (models[layer].endScale - startScale) * eased,
-      vibration: phase ? 0.003 + 0.021 * eased - 0.002 * eased ** 2 : 0,
+      yaw, pitch, zoom: 40, mode, layer: shielding || layer === '1s' ? layer : '2p', phase,
+      cloudScale: orbitalScale(), progress: eased, shell: shellSelect?.value, shape: shapeSelect?.value,
+      vibration: phase ? (shielding ? 0.014 - 0.005 * eased : 0.003 + 0.021 * eased - 0.002 * eased ** 2) : 0,
     }, now);
     if (playing || movingPoints || moving || speedMoving) queueDraw();
   }
@@ -188,7 +228,7 @@ export function mountContraction(root) {
     progress = value;
     if (!vibrating) phase = 0;
     slider.value = Math.round(value * 100);
-    updateSpeed();
+    updateReading();
     updatePlay();
     queueDraw();
   }
@@ -212,6 +252,14 @@ export function mountContraction(root) {
     yaw = defaultYaw;
     pitch = defaultPitch;
     queueDraw();
+  }
+
+  function updateShieldingOptions() {
+    const { shells, shapes } = orbitals[layer];
+    shellSelect.replaceChildren(...shells.map(shell => new Option(shell, shell)), new Option('Tüm alt kabuklar', 'all'));
+    shellSelect.value = shells.at(-1);
+    shapeSelect.replaceChildren(...shapes.map(([order, label]) => new Option(label, order)),
+      new Option('Alt kabuğun toplamı', 'filled'));
   }
 
   function updateFullscreen() {
@@ -265,9 +313,18 @@ export function mountContraction(root) {
   choices.forEach(choice => choice.addEventListener('click', () => {
     if (layer === choice.dataset.orbital) return;
     layer = choice.dataset.orbital;
+    if (shielding) updateShieldingOptions();
     updateModel();
     setProgress(0);
   }, options));
+
+  if (shielding) {
+    updateShieldingOptions();
+    for (const select of [shellSelect, shapeSelect]) select.addEventListener('change', () => {
+      updateModel();
+      queueDraw();
+    }, options);
+  }
 
   views.forEach(view => view.addEventListener('click', () => {
     mode = view.dataset.mode;
@@ -308,7 +365,7 @@ export function mountContraction(root) {
     try {
       const hadFocus = document.activeElement === canvas;
       scene?.destroy();
-      scene = createScene(canvas, softwareOnly);
+      scene = createScene(canvas, softwareOnly, shielding);
       canvas = scene.canvas;
       if (hadFocus) canvas.focus({ preventScroll: true });
       pointer = undefined;
@@ -352,9 +409,9 @@ export function mountContraction(root) {
   }
 
   updateModel();
-  updateSpeed();
+  updateReading();
   setAvailable(false, '3B sahne yükleniyor…');
-  import('./carbon-scene.js?v=6').then(({ createContractionScene }) => {
+  import('./carbon-scene.js?v=8').then(({ createContractionScene }) => {
     if (listeners.signal.aborted) return;
     createScene = createContractionScene;
     mountScene();

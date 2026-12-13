@@ -3,6 +3,7 @@ import {
   HemisphereLight, LatheGeometry, Matrix4, Mesh, MeshPhysicalMaterial, PerspectiveCamera, Points,
   Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer,
 } from './vendor/three/build/three.module.min.js';
+import { orbitalGeometry, orbitalRadius } from './atom-geometry.js';
 
 export const carbonColors = {
   s: '#8167dc',
@@ -186,6 +187,46 @@ function disposeOrbitals(orbitals) {
   }
 }
 
+function shieldingOrbitals(atom) {
+  const items = [];
+  for (const [family, degree, first, last, color] of [['d', 2, 3, 6, '#da6b9a'], ['f', 3, 4, 5, '#e9a35f']]) {
+    for (let order = -degree; order <= degree; order++) {
+      const { surface, points } = orbitalGeometry(degree, order, 22, 6500);
+      const positions = new Float32Array(surface.length / 2);
+      const normals = new Float32Array(positions.length);
+      for (let i = 0, j = 0; i < surface.length; i += 6, j += 3) {
+        positions.set(surface.subarray(i, i + 3), j);
+        normals.set(surface.subarray(i + 3, i + 6), j);
+      }
+      const shape = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(positions, 3))
+        .setAttribute('normal', new Float32BufferAttribute(normals, 3));
+      const cloud = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(points, 3));
+      items.push(orbital(atom, family + ':' + order, color, null, shape, cloud));
+    }
+    for (let shell = first; shell <= last; shell++) {
+      const radius = orbitalRadius(shell, last);
+      const shade = new Color(color).lerp(new Color('#fcddf8'), (last - shell) * 0.17);
+      const item = orbital(atom, shell + family, '#' + shade.getHexString(), null, new SphereGeometry(radius, 32, 22),
+        cloudGeometry(2100, shell * 37, radius));
+      items.push(item);
+    }
+  }
+  items.push(orbital(atom, 'inner', '#72e3dd', null, new SphereGeometry(0.20, 26, 18), cloudGeometry(550, 61, 0.20)));
+  return items;
+}
+
+function arrangeShielding(orbitals, { layer, shell, shape, progress, cloudScale }) {
+  for (const item of orbitals) {
+    const inner = item.key === 'inner';
+    const combined = shell === 'all' || shape === 'filled';
+    item.group.visible = inner || (combined
+      ? item.key.length === 2 && item.key.endsWith(layer) && (shell === 'all' || item.key === shell)
+      : item.key === layer + ':' + shape);
+    const base = combined || inner ? 1 : orbitalRadius(Number(shell[0]), layer === 'd' ? 6 : 5);
+    item.group.scale.setScalar(inner ? 1 - 0.43 * progress : base * cloudScale);
+  }
+}
+
 function carbonNucleus(atom) {
   const group = new Group();
   const geometry = new SphereGeometry(0.0198, 30, 22);
@@ -224,12 +265,12 @@ function orbitCamera(camera, yaw, pitch, distance) {
   camera.updateMatrixWorld();
 }
 
-export function createContractionScene(canvas, softwareOnly = false) {
+export function createContractionScene(canvas, softwareOnly = false, shielding = false) {
   if (!softwareOnly) {
     try {
       // A browser can expose WebGL2 even when Three.js cannot initialize it.
       if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
-        return { canvas, ...createCarbonScene(canvas, { contraction: true }) };
+        return { canvas, ...createCarbonScene(canvas, { contraction: true, shielding }) };
       }
     } catch (error) {
       console.warn('Orbital sahnesi Canvas çizimine geçiyor.', error);
@@ -244,7 +285,7 @@ export function createContractionScene(canvas, softwareOnly = false) {
   canvas = replacement;
   const camera = new PerspectiveCamera(38, 1, 0.003, 45);
   const atom = new Group();
-  const orbitals = carbonOrbitals(atom, true);
+  const orbitals = shielding ? shieldingOrbitals(atom) : carbonOrbitals(atom, true);
   const grid = new GridHelper(9, 20);
   const lines = grid.geometry.getAttribute('position').array;
   const point = new Vector3();
@@ -252,7 +293,8 @@ export function createContractionScene(canvas, softwareOnly = false) {
   const viewProjection = new Matrix4();
   const contour = new Float64Array(64);
 
-  function draw({ yaw, pitch, layer, mode, cloudScale, phase, vibration }) {
+  function draw(state) {
+    const { yaw, pitch, layer, mode, cloudScale, phase, vibration } = state;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return false;
@@ -293,44 +335,72 @@ export function createContractionScene(canvas, softwareOnly = false) {
     context.fillStyle = carbonNucleusColors.proton;
     context.fill();
 
-    atom.scale.setScalar(cloudScale);
+    if (shielding) arrangeShielding(orbitals, state);
+    else atom.scale.setScalar(cloudScale);
     atom.updateMatrixWorld(true);
-    const visible = orbitals.filter(item => item.key === layer);
+    const visible = orbitals.filter(item => shielding ? item.group.visible : item.key === layer);
     for (const item of visible) {
       item.viewDepth = point.setFromMatrixPosition(item.group.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
     }
     visible.sort((a, b) => a.viewDepth - b.viewDepth);
     for (const item of visible) {
       transform.multiplyMatrices(viewProjection, item.group.matrixWorld);
-      if (mode !== 'dots') {
+      const inner = item.key === 'inner';
+      const opacity = inner ? 0.30 : mode === 'surface' && state.shell !== 'all' ? 0.94 : 0.48;
+      if (mode !== 'dots' || inner) {
         point.set(0, 0, 0).applyMatrix4(transform);
         const cx = screenX(), cy = screenY();
-        contour.fill(0);
         const vertices = item.surface.geometry.getAttribute('position').array;
-        // Sample the outline of each projected Carbon mesh in angular bins.
-        for (let i = 0; i < vertices.length; i += 3) {
-          point.set(vertices[i], vertices[i + 1], vertices[i + 2]).applyMatrix4(transform);
-          const dx = screenX() - cx, dy = screenY() - cy;
-          const bin = Math.round(Math.atan2(dy, dx) / tau * contour.length + contour.length) % contour.length;
-          contour[bin] = Math.max(contour[bin], dx * dx + dy * dy);
+        if (shielding && item.key.includes(':')) {
+          const gradient = context.createLinearGradient(0, cy - height * .29, 0, cy + height * .29);
+          gradient.addColorStop(0, '#fff3ff');
+          gradient.addColorStop(0.46, item.color);
+          gradient.addColorStop(1, '#573048');
+          context.fillStyle = gradient;
+          context.globalAlpha = opacity;
+          context.beginPath();
+          for (let i = 0; i < vertices.length; i += 9) {
+            point.fromArray(vertices, i).applyMatrix4(transform);
+            const ax = screenX(), ay = screenY();
+            point.fromArray(vertices, i + 3).applyMatrix4(transform);
+            const bx = screenX(), by = screenY();
+            point.fromArray(vertices, i + 6).applyMatrix4(transform);
+            const cx = screenX(), cy = screenY();
+            if (Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) < 0.005) continue;
+            if ((bx - ax) * (cy - ay) < (by - ay) * (cx - ax)) continue;
+            context.moveTo(ax, ay);
+            context.lineTo(bx, by);
+            context.lineTo(cx, cy);
+            context.closePath();
+          }
+          context.fill();
+        } else {
+          contour.fill(0);
+          // Sample the outline of each projected Carbon mesh in angular bins.
+          for (let i = 0; i < vertices.length; i += 3) {
+            point.set(vertices[i], vertices[i + 1], vertices[i + 2]).applyMatrix4(transform);
+            const dx = screenX() - cx, dy = screenY() - cy;
+            const bin = Math.round(Math.atan2(dy, dx) / tau * contour.length + contour.length) % contour.length;
+            contour[bin] = Math.max(contour[bin], dx * dx + dy * dy);
+          }
+          const radius = Math.sqrt(Math.max(...contour));
+          const glow = context.createRadialGradient(cx - radius * 0.21, cy - radius * 0.38, 0, cx, cy, radius * 1.07);
+          glow.addColorStop(0, '#fff3ff');
+          glow.addColorStop(0.38, item.color);
+          glow.addColorStop(1, '#352341');
+          context.beginPath();
+          contour.forEach((distance, i) => {
+            const angle = i * tau / contour.length;
+            const r = Math.sqrt(distance || (contour[(i + 1) % contour.length] + contour[(i + contour.length - 1) % contour.length]) / 2);
+            context.lineTo(cx + r * Math.cos(angle), cy + r * Math.sin(angle));
+          });
+          context.closePath();
+          context.globalAlpha = opacity;
+          context.fillStyle = glow;
+          context.fill();
         }
-        const radius = Math.sqrt(Math.max(...contour));
-        const glow = context.createRadialGradient(cx - radius * 0.21, cy - radius * 0.38, 0, cx, cy, radius * 1.07);
-        glow.addColorStop(0, '#fff3ff');
-        glow.addColorStop(0.38, item.color);
-        glow.addColorStop(1, '#352341');
-        context.beginPath();
-        contour.forEach((distance, i) => {
-          const angle = i * tau / contour.length;
-          const r = Math.sqrt(distance || (contour[(i + 1) % contour.length] + contour[(i + contour.length - 1) % contour.length]) / 2);
-          context.lineTo(cx + r * Math.cos(angle), cy + r * Math.sin(angle));
-        });
-        context.closePath();
-        context.globalAlpha = mode === 'surface' ? 0.94 : 0.48;
-        context.fillStyle = glow;
-        context.fill();
       }
-      if (mode !== 'surface') {
+      if (mode !== 'surface' && !inner) {
         const points = item.points.geometry.getAttribute('position').array;
         context.fillStyle = item.color;
         context.globalAlpha = mode === 'dots' ? 0.63 : 0.51;
@@ -363,7 +433,7 @@ export function createContractionScene(canvas, softwareOnly = false) {
   };
 }
 
-export function createCarbonScene(canvas, { contraction = false } = {}) {
+export function createCarbonScene(canvas, { contraction = false, shielding = false } = {}) {
   const nucleusMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setClearColor(0, 0);
@@ -373,7 +443,7 @@ export function createCarbonScene(canvas, { contraction = false } = {}) {
   scene.add(atom);
   const orbitalGroup = new Group();
   atom.add(orbitalGroup);
-  const orbitals = carbonOrbitals(orbitalGroup, contraction);
+  const orbitals = shielding ? shieldingOrbitals(orbitalGroup) : carbonOrbitals(orbitalGroup, contraction);
   const nucleus = carbonNucleus(atom);
   const floor = new GridHelper(9, 20, '#aba5d4', '#aea8d8');
   floor.position.y = -1.23;
@@ -392,7 +462,8 @@ export function createCarbonScene(canvas, { contraction = false } = {}) {
   let currentYaw, currentPitch, currentZoom, lastFrame;
   let cssWidth = 0, cssHeight = 0, dpr = 0;
 
-  function draw({ yaw, pitch, zoom, mode, layer, cloudScale = 1, phase = 0, vibration = 0 }, now) {
+  function draw(state, now) {
+    const { yaw, pitch, zoom, mode, layer, cloudScale = 1, phase = 0, vibration = 0 } = state;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return false;
@@ -425,7 +496,8 @@ export function createCarbonScene(canvas, { contraction = false } = {}) {
     camera.updateProjectionMatrix();
     orbitCamera(camera, currentYaw, currentPitch, distance);
     if (contraction) {
-      orbitalGroup.scale.setScalar(cloudScale);
+      if (shielding) arrangeShielding(orbitals, state);
+      else orbitalGroup.scale.setScalar(cloudScale);
       nucleus.group.scale.setScalar(isS ? 0.13 : 0.70);
       floor.scale.setScalar(isS ? 0.16 : 1);
       floor.position.y = isS ? -0.197 : -1.23;
@@ -438,11 +510,12 @@ export function createCarbonScene(canvas, { contraction = false } = {}) {
     const pointFade = 1 - 0.64 * smooth(65, 98, currentZoom);
     const pointSize = contraction && isS ? 0.44 : 2.30 - 1.62 * smooth(55, 91, currentZoom);
     for (const item of orbitals) {
-      const visible = subshell === '' || subshell === item.key;
+      const visible = shielding ? item.group.visible : subshell === '' || subshell === item.key;
       item.group.visible = visible;
-      item.surface.visible = mode !== 'dots' && showSurface > 0.005;
-      item.points.visible = mode !== 'surface' || currentZoom > 58;
-      item.surface.material.uniforms.opacity.value = (mode === 'surface' ? 0.96 : 0.43) * showSurface;
+      const inner = item.key === 'inner';
+      item.surface.visible = inner || (mode !== 'dots' && showSurface > 0.005);
+      item.points.visible = !inner && (mode !== 'surface' || currentZoom > 58);
+      item.surface.material.uniforms.opacity.value = (inner ? 0.30 : mode === 'surface' && state.shell !== 'all' ? 0.96 : 0.43) * showSurface;
       const amplitude = reduce ? 0 : vibration * (isS ? 0.16 : 1);
       item.points.material.uniforms.opacity.value = 0.76 * pointFade *
         (mode === 'surface' ? smooth(58, 71, currentZoom) : 1);

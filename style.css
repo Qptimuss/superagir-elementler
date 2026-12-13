@@ -141,6 +141,10 @@ details p { margin-top: 9px; }
   background: var(--white);
 }
 .contraction[data-orbital="2p12"] { --cloud-accent: #9c3e73; }
+.contraction[data-orbital="d"] { --cloud-accent: #9c3e73; }
+.contraction[data-orbital="f"] { --cloud-accent: #905119; }
+.shielding-options { display: grid; gap: 7px; }
+.shielding-options select { width: 100%; }
 .contraction-header, .contraction-controls {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 13px 20px;
   padding: 14px clamp(12px, 2.8vw, 23px);
@@ -206,16 +210,16 @@ html:has(.contraction-expanded) { overflow: hidden; }
 }
 .contraction-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(218px, 28%); }
 .contraction-stage {
-  position: relative; min-width: 0; min-height: 325px;
+  position: relative; min-width: 0; min-height: clamp(325px, 42vw, 470px);
   background: radial-gradient(ellipse at 48% 41%, #29214b, #17122e 68%, #100e23);
   color: #faf7ff;
 }
 .contraction-stage canvas {
-  display: block; width: 100%; height: clamp(325px, 42vw, 470px); cursor: grab; touch-action: none;
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none;
 }
 .contraction-stage canvas:active { cursor: grabbing; }
 .contraction-stage canvas:focus-visible { outline: 3px solid var(--cyan); outline-offset: -4px; }
-.contraction-scene-label { position: absolute; top: 16px; left: 18px; display: grid; gap: 3px; pointer-events: none; }
+.contraction-scene-label { position: absolute; top: 16px; left: 18px; z-index: 1; display: grid; gap: 3px; pointer-events: none; }
 .contraction-scene-label strong { font: 700 1.45rem/1 "Barlow", sans-serif; }
 .contraction-scene-label span, #contraction-camera-hint { font-size: .8rem; color: #ded5f0; }
 #contraction-camera-hint { position: absolute; bottom: 20px; left: 18px; pointer-events: none; }
