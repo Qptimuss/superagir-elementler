@@ -66,7 +66,7 @@ export function contractionMarkup() {
 }
 
 export function mountContraction(root) {
-  const canvas = root.querySelector('canvas');
+  let canvas = root.querySelector('canvas');
   const slider = root.querySelector('input');
   const play = root.querySelector('[data-contraction-play]');
   const vibrationButton = root.querySelector('[data-vibration]');
@@ -82,7 +82,7 @@ export function mountContraction(root) {
   const duration = 2600;
   let layer = '1s', mode = 'combined', progress = 0, phase = 0;
   let yaw = defaultYaw, pitch = defaultPitch;
-  let scene, frame = 0, lastTime, pointer;
+  let scene, createScene, frame = 0, lastTime, pointer;
   let playing = false, vibrating = false;
 
   function updatePlay() {
@@ -108,7 +108,7 @@ export function mountContraction(root) {
   function draw(now) {
     frame = 0;
     if (!scene || !error.hidden) return;
-    const elapsed = Math.min(50, now - (lastTime ?? now));
+    const elapsed = now - (lastTime ?? now);
     lastTime = now;
     if (playing) {
       progress = Math.min(1, progress + elapsed / duration);
@@ -120,7 +120,7 @@ export function mountContraction(root) {
       }
     }
     const movingPoints = (playing || vibrating) && mode !== 'surface';
-    if (movingPoints) phase += (elapsed / 1000) * (4 + 26 * progress) * Math.sqrt(1 / models[layer].shell);
+    if (movingPoints) phase += (Math.min(elapsed, 50) / 1000) * (4 + 26 * progress) * Math.sqrt(1 / models[layer].shell);
     const eased = progress * progress * (3 - 2 * progress);
     const moving = scene.draw({
       yaw, pitch, zoom: 40, mode, layer: layer === '1s' ? '1s' : '2p', phase,
@@ -203,47 +203,66 @@ export function mountContraction(root) {
     rotate(Number(button.dataset.rotate) * 0.28, 0);
   }, options));
   root.querySelector('[data-camera-reset]').addEventListener('click', resetCamera, options);
-  canvas.addEventListener('keydown', event => {
-    const movement = { ArrowLeft: [-0.18, 0], ArrowRight: [0.18, 0], ArrowUp: [0, 0.18], ArrowDown: [0, -0.18] }[event.key];
-    if (!movement && event.key !== 'Home') return;
-    event.preventDefault();
-    if (movement) rotate(...movement);
-    else resetCamera();
-  }, options);
-  canvas.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || pointer || !scene || !error.hidden) return;
-    pointer = event;
-    canvas.setPointerCapture(event.pointerId);
-  }, options);
-  canvas.addEventListener('pointermove', event => {
-    if (event.pointerId !== pointer?.pointerId) return;
-    rotate((event.clientX - pointer.clientX) * 0.009, (event.clientY - pointer.clientY) * 0.008);
-    pointer = event;
-  }, options);
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    canvas.addEventListener(type, event => {
-      if (event.pointerId === pointer?.pointerId) pointer = undefined;
+  const resize = new ResizeObserver(queueDraw);
+  resize.observe(root.querySelector('.contraction-stage'));
+
+  function mountScene(softwareOnly = false) {
+    try {
+      const hadFocus = document.activeElement === canvas;
+      scene?.destroy();
+      scene = createScene(canvas, softwareOnly);
+      canvas = scene.canvas;
+      if (hadFocus) canvas.focus({ preventScroll: true });
+      pointer = undefined;
+      bindCanvas();
+      setAvailable(true);
+    } catch (error) {
+      console.error('Orbital sahnesi', error);
+      setAvailable(false, 'Tarayıcı orbital sahnesini başlatamadı.');
+    }
+  }
+
+  function bindCanvas() {
+    canvas.addEventListener('keydown', event => {
+      const movement = { ArrowLeft: [-0.18, 0], ArrowRight: [0.18, 0], ArrowUp: [0, 0.18], ArrowDown: [0, -0.18] }[event.key];
+      if (!movement && event.key !== 'Home') return;
+      event.preventDefault();
+      if (movement) rotate(...movement);
+      else resetCamera();
+    }, options);
+    canvas.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || pointer || !scene || !error.hidden) return;
+      pointer = event;
+      canvas.setPointerCapture(event.pointerId);
+    }, options);
+    canvas.addEventListener('pointermove', event => {
+      if (event.pointerId !== pointer?.pointerId) return;
+      rotate((event.clientX - pointer.clientX) * 0.009, (event.clientY - pointer.clientY) * 0.008);
+      pointer = event;
+    }, options);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      canvas.addEventListener(type, event => {
+        if (event.pointerId === pointer?.pointerId) pointer = undefined;
+      }, options);
+    }
+
+    canvas.addEventListener('webglcontextlost', event => {
+      event.preventDefault();
+      lastTime = undefined;
+      mountScene(true);
     }, options);
   }
 
-  canvas.addEventListener('webglcontextlost', event => {
-    event.preventDefault();
-    setProgress(progress);
-    setAvailable(false, '3B çizim bağlantısı kesildi.');
-  }, options);
-  canvas.addEventListener('webglcontextrestored', () => setAvailable(true), options);
-  const resize = new ResizeObserver(queueDraw);
-  resize.observe(canvas);
-
   updateModel();
-  updatePlay();
   setAvailable(false, '3B sahne yükleniyor…');
-  import('./carbon-scene.js').then(({ createContractionScene }) => {
+  import('./carbon-scene.js?v=2').then(({ createContractionScene }) => {
     if (listeners.signal.aborted) return;
-    scene = createContractionScene(canvas);
-    setAvailable(true);
-  }).catch(() => {
-    if (!listeners.signal.aborted) setAvailable(false, 'Tarayıcı 3B sahneyi başlatamadı.');
+    createScene = createContractionScene;
+    mountScene();
+  }).catch(error => {
+    if (listeners.signal.aborted) return;
+    console.error('Orbital sahnesi yüklenemedi.', error);
+    setAvailable(false, 'Orbital sahnesi yüklenemedi. Sayfayı yenileyip tekrar dene.');
   });
 
   return () => {

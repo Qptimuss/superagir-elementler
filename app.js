@@ -4,7 +4,7 @@ import { mountData } from './data-view.js';
 import { mountShapes, shapesMarkup } from './orbital-shapes.js';
 import { mountAtom } from './atom-view.js';
 import { lessonActivity, mountActivity } from './lesson-labs.js';
-import { contractionMarkup, mountContraction } from './contraction-view.js';
+import { contractionMarkup, mountContraction } from './contraction-view.js?v=2';
 
 const main = document.querySelector('main');
 const order = (i) => String(i + 1).padStart(2, '0');

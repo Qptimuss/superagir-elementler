@@ -224,13 +224,24 @@ function orbitCamera(camera, yaw, pitch, distance) {
   camera.updateMatrixWorld();
 }
 
-export function createContractionScene(canvas) {
-  if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
-    return createCarbonScene(canvas, { contraction: true });
+export function createContractionScene(canvas, softwareOnly = false) {
+  if (!softwareOnly) {
+    try {
+      // A browser can expose WebGL2 even when Three.js cannot initialize it.
+      if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
+        return { canvas, ...createCarbonScene(canvas, { contraction: true }) };
+      }
+    } catch (error) {
+      console.warn('Orbital sahnesi Canvas çizimine geçiyor.', error);
+    }
   }
 
-  const context = canvas.getContext('2d');
+  // A canvas that acquired WebGL cannot subsequently acquire a 2D context.
+  const replacement = canvas.cloneNode();
+  const context = replacement.getContext('2d');
   if (!context) throw new Error('Canvas unavailable');
+  canvas.replaceWith(replacement);
+  canvas = replacement;
   const camera = new PerspectiveCamera(38, 1, 0.003, 45);
   const atom = new Group();
   const orbitals = carbonOrbitals(atom, true);
@@ -341,6 +352,7 @@ export function createContractionScene(canvas) {
   }
 
   return {
+    canvas,
     draw,
     limitPitch: limitCarbonPitch,
     destroy() {
