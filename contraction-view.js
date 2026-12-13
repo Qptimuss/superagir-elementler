@@ -1,6 +1,6 @@
-const atomicNumber = 118;
+const startCharge = 54;
+const endCharge = 118;
 const fineStructure = 1 / 137.035999;
-const hydrogenicSpeed = atomicNumber * fineStructure;
 const startScale = 1.075;
 const models = {
   '1s': {
@@ -43,7 +43,7 @@ export function contractionMarkup() {
     </header>
     <div class="contraction-grid">
       <div class="contraction-stage">
-        <div class="contraction-scene-label" aria-hidden="true"><strong data-orbital-label>1s</strong><span>Oganesson örneği · Z = 118</span></div>
+        <div class="contraction-scene-label" aria-hidden="true"><strong data-orbital-label>1s</strong><span data-contraction-charge>Çekirdek yükü · Z = ${startCharge}</span></div>
         <canvas tabindex="0" aria-label="1s olasılık bulutunun üç boyutlu görünümü" aria-describedby="contraction-camera-hint"></canvas>
         <p class="contraction-error" role="status" hidden></p>
         <div class="contraction-camera" role="group" aria-label="Kamera">
@@ -56,13 +56,13 @@ export function contractionMarkup() {
       <div class="contraction-readout-frame" id="contraction-readout"><aside class="contraction-readout">
         <div class="contraction-speed">
           <h3>Tahmini elektron hızı</h3>
-          <p class="contraction-value" aria-live="polite"></p>
+          <p class="contraction-value"></p>
           <p>Işık hızına oranı</p>
           <div class="contraction-meter" aria-hidden="true"><span></span></div>
           <small>Perdelemesiz tek elektron modeli · v/c ≈ Zα/n</small>
         </div>
         <p class="contraction-description"></p>
-        <p class="contraction-note">Noktalar ve yüzey orbitalin biçimini gösterir. Ölçek ve titreşim öğretim amaçlıdır.</p>
+        <p class="contraction-note">Geçişte çekirdek yükü artar. Orbitalin ölçeği ve titreşimi öğretim amaçlıdır.</p>
       </aside></div>
     </div>
     <div class="contraction-controls-frame" id="contraction-controls"><div><div class="contraction-controls">
@@ -85,6 +85,9 @@ export function contractionMarkup() {
 export function mountContraction(root) {
   let canvas = root.querySelector('canvas');
   const slider = root.querySelector('#contraction-progress');
+  const chargeLabel = root.querySelector('[data-contraction-charge]');
+  const speedValue = root.querySelector('.contraction-value');
+  const speedMeter = root.querySelector('.contraction-meter span');
   const play = root.querySelector('[data-contraction-play]');
   const fullscreen = root.querySelector('[data-contraction-fullscreen]');
   const presentationTools = root.querySelector('.contraction-presentation-tools');
@@ -104,6 +107,20 @@ export function mountContraction(root) {
   let yaw = defaultYaw, pitch = defaultPitch;
   let scene, createScene, frame = 0, lastTime, pointer;
   let playing = false, vibrating = false;
+  let displayedCharge, displayedLayer;
+
+  function updateSpeed() {
+    const charge = Math.round(startCharge + (endCharge - startCharge) * progress);
+    if (charge === displayedCharge && layer === displayedLayer) return;
+    displayedCharge = charge;
+    displayedLayer = layer;
+    const speed = charge * fineStructure / models[layer].shell;
+    const formattedSpeed = percentage.format(speed);
+    chargeLabel.textContent = charge === endCharge ? `Oganesson örneği · Z = ${charge}` : `Çekirdek yükü · Z = ${charge}`;
+    speedValue.textContent = formattedSpeed;
+    speedMeter.style.width = 100 * speed + '%';
+    slider.setAttribute('aria-valuetext', `Çekirdek yükü ${charge}, ışık hızına oranı ${formattedSpeed}`);
+  }
 
   function updatePlay() {
     if (reduced.matches) play.textContent = progress >= 1 ? 'Başlangıcı göster' : 'Büzülmüş hâli göster';
@@ -115,11 +132,8 @@ export function mountContraction(root) {
 
   function updateModel() {
     const model = models[layer];
-    const speed = hydrogenicSpeed / model.shell;
     root.dataset.orbital = layer;
     root.querySelector('[data-orbital-label]').textContent = model.label;
-    root.querySelector('.contraction-value').textContent = percentage.format(speed);
-    root.querySelector('.contraction-meter span').style.width = 100 * speed + '%';
     root.querySelector('.contraction-description').textContent = model.description;
     canvas.setAttribute('aria-label', model.label + ' olasılık bulutunun üç boyutlu görünümü');
     choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.orbital === layer)));
@@ -133,6 +147,7 @@ export function mountContraction(root) {
     if (playing) {
       progress = Math.min(1, progress + elapsed / duration);
       slider.value = Math.round(progress * 100);
+      updateSpeed();
       if (progress >= 1) {
         playing = false;
         vibrating = true;
@@ -140,7 +155,7 @@ export function mountContraction(root) {
       }
     }
     const movingOrbital = playing || vibrating;
-    if (movingOrbital) phase += (Math.min(elapsed, 50) / 1000) * (4 + 26 * progress) * Math.sqrt(1 / models[layer].shell);
+    if (movingOrbital) phase += (Math.min(elapsed, 50) / 1000) * (5.5 + 32 * progress) * Math.sqrt(1 / models[layer].shell);
     const eased = progress * progress * (3 - 2 * progress);
     const moving = scene.draw({
       yaw, pitch, zoom: 40, mode, layer: layer === '1s' ? '1s' : '2p', phase,
@@ -161,6 +176,7 @@ export function mountContraction(root) {
     progress = value;
     if (!vibrating) phase = 0;
     slider.value = Math.round(value * 100);
+    updateSpeed();
     updatePlay();
     queueDraw();
   }
@@ -324,6 +340,7 @@ export function mountContraction(root) {
   }
 
   updateModel();
+  updateSpeed();
   setAvailable(false, '3B sahne yükleniyor…');
   import('./carbon-scene.js?v=4').then(({ createContractionScene }) => {
     if (listeners.signal.aborted) return;
