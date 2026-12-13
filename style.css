@@ -143,6 +143,18 @@ details p { margin-top: 9px; }
   padding: 14px clamp(12px, 2.8vw, 23px);
 }
 .contraction-header h2 { font-size: clamp(1.32rem, 3vw, 1.72rem); }
+.contraction-header [data-contraction-fullscreen] { min-height: 44px; }
+.contraction:is(:fullscreen, .contraction-expanded) {
+  display: flex; flex-direction: column; margin: 0; width: 100%; height: 100%;
+  border: 0; border-radius: 0; overflow: auto; overscroll-behavior: contain;
+}
+.contraction.contraction-expanded { position: fixed; inset: 0; z-index: 5; }
+html:has(.contraction-expanded) { overflow: hidden; }
+.contraction:is(:fullscreen, .contraction-expanded) .contraction-grid { flex: 1 0 auto; }
+.contraction:is(:fullscreen, .contraction-expanded) .contraction-stage canvas { position: absolute; inset: 0; height: 100%; }
+.contraction:is(:fullscreen, .contraction-expanded) .contraction-controls {
+  position: sticky; bottom: 0; z-index: 1; background: var(--white); border-top: 1px solid var(--line);
+}
 .contraction-switch, .contraction-camera { display: flex; gap: 8px; }
 .contraction-switch button, .contraction-camera button, .contraction-controls button { min-width: 44px; min-height: 44px; }
 .contraction-switch button[aria-pressed="true"] {

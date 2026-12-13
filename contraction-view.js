@@ -1,14 +1,15 @@
 const atomicNumber = 118;
 const fineStructure = 1 / 137.035999;
 const hydrogenicSpeed = atomicNumber * fineStructure;
+const startScale = 1.075;
 const models = {
   '1s': {
     label: '1s', shell: 1,
-    scale: (1 + 2 * Math.sqrt(1 - hydrogenicSpeed ** 2)) / 3,
+    endScale: 0.64,
     description: '1s yüzeyi küresel kalır. Yüzey büzüldükçe içindeki noktalar sıklaşır ve titreşimleri artar.',
   },
   '2p12': {
-    label: '2p₁/₂', shell: 2, scale: 0.82,
+    label: '2p₁/₂', shell: 2, endScale: 0.765,
     description: 'Büzülmeyi izlemek için 2p₁/₂, karbon modelindeki temsili 2p papyonuyla çizilir. İki lob birden çekirdeğe doğru küçülür.',
   },
 };
@@ -19,9 +20,12 @@ export function contractionMarkup() {
   return `<section class="contraction" aria-labelledby="contraction-heading">
     <header class="contraction-header">
       <h2 id="contraction-heading">İç orbitallerin büzülmesi</h2>
-      <div class="contraction-switch" role="group" aria-label="Gösterilecek orbital">
-        <button type="button" data-orbital="1s" aria-pressed="true">1s</button>
-        <button type="button" data-orbital="2p12" aria-pressed="false">2p₁/₂</button>
+      <div class="contraction-actions">
+        <div class="contraction-switch" role="group" aria-label="Gösterilecek orbital">
+          <button type="button" data-orbital="1s" aria-pressed="true">1s</button>
+          <button type="button" data-orbital="2p12" aria-pressed="false">2p₁/₂</button>
+        </div>
+        <button type="button" data-contraction-fullscreen aria-pressed="false">Tam ekran</button>
       </div>
     </header>
     <div class="contraction-grid">
@@ -69,6 +73,7 @@ export function mountContraction(root) {
   let canvas = root.querySelector('canvas');
   const slider = root.querySelector('input');
   const play = root.querySelector('[data-contraction-play]');
+  const fullscreen = root.querySelector('[data-contraction-fullscreen]');
   const vibrationButton = root.querySelector('[data-vibration]');
   const choices = [...root.querySelectorAll('[data-orbital]')];
   const views = [...root.querySelectorAll('[data-mode]')];
@@ -88,7 +93,7 @@ export function mountContraction(root) {
   function updatePlay() {
     if (reduced.matches) play.textContent = progress >= 1 ? 'Başlangıcı göster' : 'Büzülmüş hâli göster';
     else play.textContent = playing ? 'Duraklat' : progress >= 1 ? 'Yeniden oynat' : progress ? 'Sürdür' : 'Büzülmeyi oynat';
-    vibrationButton.hidden = reduced.matches || progress < 1;
+    vibrationButton.hidden = reduced.matches || progress === 0 || playing;
     vibrationButton.disabled = mode === 'surface' || !error.hidden;
     vibrationButton.textContent = vibrating ? 'Titreşimi durdur' : 'Titreşimi sürdür';
   }
@@ -124,7 +129,7 @@ export function mountContraction(root) {
     const eased = progress * progress * (3 - 2 * progress);
     const moving = scene.draw({
       yaw, pitch, zoom: 40, mode, layer: layer === '1s' ? '1s' : '2p', phase,
-      cloudScale: 1 + (models[layer].scale - 1) * eased,
+      cloudScale: startScale + (models[layer].endScale - startScale) * eased,
       vibration: phase ? 0.003 + 0.021 * eased : 0,
     }, now);
     if (playing || movingPoints || moving) queueDraw();
@@ -134,11 +139,12 @@ export function mountContraction(root) {
     if (!frame && scene && error.hidden) frame = requestAnimationFrame(draw);
   }
 
-  function setProgress(value) {
+  function setProgress(value, manual = false) {
+    if (!playing && !vibrating) lastTime = undefined;
     playing = false;
-    vibrating = false;
+    vibrating = manual && value > 0 && !reduced.matches;
     progress = value;
-    phase = 0;
+    if (!vibrating) phase = 0;
     slider.value = Math.round(value * 100);
     updatePlay();
     queueDraw();
@@ -165,6 +171,36 @@ export function mountContraction(root) {
     queueDraw();
   }
 
+  function updateFullscreen() {
+    const active = document.fullscreenElement === root || root.classList.contains('contraction-expanded');
+    fullscreen.setAttribute('aria-pressed', String(active));
+    fullscreen.textContent = active ? 'Tam ekrandan çık' : 'Tam ekran';
+    queueDraw();
+  }
+
+  fullscreen.addEventListener('click', async () => {
+    if (document.fullscreenElement === root) {
+      await document.exitFullscreen();
+    } else if (root.classList.contains('contraction-expanded')) {
+      root.classList.remove('contraction-expanded');
+    } else {
+      try {
+        await root.requestFullscreen();
+      } catch {
+        if (root.isConnected) root.classList.add('contraction-expanded');
+      }
+    }
+    updateFullscreen();
+  }, options);
+  document.addEventListener('fullscreenchange', updateFullscreen, options);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && root.classList.contains('contraction-expanded')) {
+      root.classList.remove('contraction-expanded');
+      updateFullscreen();
+      fullscreen.focus({ preventScroll: true });
+    }
+  }, options);
+
   choices.forEach(choice => choice.addEventListener('click', () => {
     if (layer === choice.dataset.orbital) return;
     layer = choice.dataset.orbital;
@@ -186,7 +222,7 @@ export function mountContraction(root) {
     queueDraw();
   }, options);
 
-  slider.addEventListener('input', () => setProgress(slider.valueAsNumber / 100), options);
+  slider.addEventListener('input', () => setProgress(slider.valueAsNumber / 100, true), options);
   play.addEventListener('click', () => {
     if (reduced.matches) {
       setProgress(progress >= 1 ? 0 : 1);
@@ -194,6 +230,7 @@ export function mountContraction(root) {
     }
     if (!playing && progress >= 1) setProgress(0);
     playing = !playing;
+    vibrating = false;
     lastTime = undefined;
     updatePlay();
     queueDraw();
