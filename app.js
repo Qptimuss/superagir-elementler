@@ -4,6 +4,7 @@ import { mountData } from './data-view.js';
 import { mountShapes, shapesMarkup } from './orbital-shapes.js';
 import { mountAtom } from './atom-view.js';
 import { lessonActivity, mountActivity } from './lesson-labs.js';
+import { contractionMarkup, mountContraction } from './contraction-view.js';
 
 const main = document.querySelector('main');
 const order = (i) => String(i + 1).padStart(2, '0');
@@ -59,21 +60,23 @@ const diagrams = {
 
 function lessonPage(index) {
   const l = lessons[index];
+  const contraction = l.id === 'dogrudan-etki';
   const activity = lessonActivity(l.id);
-  const content = activity || (l.orbital
+  const content = contraction ? '' : activity || (l.orbital
     ? `<div class="plates"><canvas id="lesson-plate" role="img" aria-label="Orbitalin relativistik ve relativistik olmayan temsilleri"></canvas></div>
        <div class="figure-labels"><span>Relativistik olmayan</span><span>Relativistik</span></div>`
     : diagrams[l.diagram] || `<ol class="figure-steps">${l.visual[1].map((label) => `<li>${label}</li>`).join('')}</ol>`);
   main.innerHTML = `<article class="page container">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Ders ${index + 1} / ${lessons.length}</span></div>
     <header class="page-head"><h1>${l.title}</h1><p>${l.intro}</p></header>
+    ${contraction ? contractionMarkup() : ''}
     <div class="lesson-layout"><div class="lesson-copy">
       ${[startingPoints[l.id], ...l.sections].map(([title, copy]) => `<section><h2>${title}</h2><p>${copy}</p></section>`).join('')}
       <details class="plain-details"><summary>Biraz daha derine in</summary><p>${l.detail}</p></details>
       <section class="question"><h2>Düşün ve yanıtla</h2><p>${l.question[0]}</p><details><summary>Örnek yanıt</summary><p>${l.question[1]}</p></details></section>
       <details class="refs"><summary>Dersin kaynakları</summary><ul>${l.refs.map(sourceItem).join('')}</ul></details>
     </div><aside>
-      <figure class="lesson-figure">${content}<figcaption>${l.visual[0]}</figcaption></figure>
+      ${content ? `<figure class="lesson-figure">${content}<figcaption>${l.visual[0]}</figcaption></figure>` : ''}
       ${l.link ? `<a class="button lesson-link" href="${l.link[0]}">${l.link[1]} <span aria-hidden="true">→</span></a>` : ''}
     </aside></div>
     <nav class="lesson-actions" aria-label="Dersler arasında geçiş">
@@ -81,6 +84,7 @@ function lessonPage(index) {
       <a class="button primary" href="${index < lessons.length - 1 ? lessonURL(index + 1) : '#/veri'}">${index < lessons.length - 1 ? 'Sonraki ders' : 'Veri Keşfi'} →</a>
     </nav>
   </article>`;
+  if (contraction) return mountContraction(main.querySelector('.contraction'));
   if (activity) mountActivity(main, l.id);
   else if (l.orbital) return mountPlate(main.querySelector('#lesson-plate'), l.orbital);
 }

@@ -1,0 +1,255 @@
+const atomicNumber = 118;
+const fineStructure = 1 / 137.035999;
+const hydrogenicSpeed = atomicNumber * fineStructure;
+const models = {
+  '1s': {
+    label: '1s', shell: 1,
+    scale: (1 + 2 * Math.sqrt(1 - hydrogenicSpeed ** 2)) / 3,
+    description: '1s yüzeyi küresel kalır. Yüzey büzüldükçe içindeki noktalar sıklaşır ve titreşimleri artar.',
+  },
+  '2p12': {
+    label: '2p₁/₂', shell: 2, scale: 0.82,
+    description: 'Büzülmeyi izlemek için 2p₁/₂, karbon modelindeki temsili 2p papyonuyla çizilir. İki lob birden çekirdeğe doğru küçülür.',
+  },
+};
+const percentage = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1, style: 'percent' });
+const viewNames = [['combined', 'Birlikte'], ['surface', 'Yüzey'], ['dots', 'Noktalar']];
+
+export function contractionMarkup() {
+  return `<section class="contraction" aria-labelledby="contraction-heading">
+    <header class="contraction-header">
+      <h2 id="contraction-heading">İç orbitallerin büzülmesi</h2>
+      <div class="contraction-switch" role="group" aria-label="Gösterilecek orbital">
+        <button type="button" data-orbital="1s" aria-pressed="true">1s</button>
+        <button type="button" data-orbital="2p12" aria-pressed="false">2p₁/₂</button>
+      </div>
+    </header>
+    <div class="contraction-grid">
+      <div class="contraction-stage">
+        <div class="contraction-scene-label" aria-hidden="true"><strong data-orbital-label>1s</strong><span>Oganesson örneği · Z = 118</span></div>
+        <canvas tabindex="0" aria-label="1s olasılık bulutunun üç boyutlu görünümü" aria-describedby="contraction-camera-hint"></canvas>
+        <p class="contraction-error" role="status" hidden></p>
+        <div class="contraction-camera" role="group" aria-label="Kamera">
+          <button type="button" data-rotate="-1" aria-label="Kamerayı sola döndür">←</button>
+          <button type="button" data-rotate="1" aria-label="Kamerayı sağa döndür">→</button>
+          <button type="button" data-camera-reset>Ortala</button>
+        </div>
+        <p id="contraction-camera-hint">Sürükle veya ok tuşlarını kullan.</p>
+      </div>
+      <aside class="contraction-readout">
+        <div class="contraction-speed">
+          <h3>Tahmini elektron hızı</h3>
+          <p class="contraction-value" aria-live="polite"></p>
+          <p>Işık hızına oranı</p>
+          <div class="contraction-meter" aria-hidden="true"><span></span></div>
+          <small>Perdelemesiz tek elektron modeli · v/c ≈ Zα/n</small>
+        </div>
+        <p class="contraction-description"></p>
+        <p class="contraction-note">Noktalar ve yüzey orbitalin biçimini gösterir. Ölçek ve titreşim öğretim amaçlıdır.</p>
+      </aside>
+    </div>
+    <div class="contraction-controls">
+      <div class="contraction-actions">
+        <button type="button" class="primary" data-contraction-play>Büzülmeyi oynat</button>
+        <button type="button" data-vibration hidden>Titreşimi durdur</button>
+        <div class="contraction-switch" role="group" aria-label="Orbital görünümü">
+          ${viewNames.map(([mode, label]) => `<button type="button" data-mode="${mode}" aria-pressed="${mode === 'combined'}">${label}</button>`).join('')}
+        </div>
+      </div>
+      <div class="contraction-range">
+        <label for="contraction-progress">Büzülme geçişi</label>
+        <input id="contraction-progress" type="range" min="0" max="100" step="1" value="0">
+        <div aria-hidden="true"><span>Başlangıç</span><span>Büzülmüş</span></div>
+      </div>
+    </div>
+  </section>`;
+}
+
+export function mountContraction(root) {
+  const canvas = root.querySelector('canvas');
+  const slider = root.querySelector('input');
+  const play = root.querySelector('[data-contraction-play]');
+  const vibrationButton = root.querySelector('[data-vibration]');
+  const choices = [...root.querySelectorAll('[data-orbital]')];
+  const views = [...root.querySelectorAll('[data-mode]')];
+  const cameraControls = [...root.querySelectorAll('.contraction-camera button')];
+  const error = root.querySelector('.contraction-error');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+  const defaultYaw = -0.43;
+  const defaultPitch = 0.17;
+  const duration = 2600;
+  let layer = '1s', mode = 'combined', progress = 0, phase = 0;
+  let yaw = defaultYaw, pitch = defaultPitch;
+  let scene, frame = 0, lastTime, pointer;
+  let playing = false, vibrating = false;
+
+  function updatePlay() {
+    if (reduced.matches) play.textContent = progress >= 1 ? 'Başlangıcı göster' : 'Büzülmüş hâli göster';
+    else play.textContent = playing ? 'Duraklat' : progress >= 1 ? 'Yeniden oynat' : progress ? 'Sürdür' : 'Büzülmeyi oynat';
+    vibrationButton.hidden = reduced.matches || progress < 1;
+    vibrationButton.disabled = mode === 'surface' || !error.hidden;
+    vibrationButton.textContent = vibrating ? 'Titreşimi durdur' : 'Titreşimi sürdür';
+  }
+
+  function updateModel() {
+    const model = models[layer];
+    const speed = hydrogenicSpeed / model.shell;
+    root.dataset.orbital = layer;
+    root.querySelector('[data-orbital-label]').textContent = model.label;
+    root.querySelector('.contraction-value').textContent = percentage.format(speed);
+    root.querySelector('.contraction-meter span').style.width = 100 * speed + '%';
+    root.querySelector('.contraction-description').textContent = model.description;
+    canvas.setAttribute('aria-label', model.label + ' olasılık bulutunun üç boyutlu görünümü');
+    choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.orbital === layer)));
+  }
+
+  function draw(now) {
+    frame = 0;
+    if (!scene || !error.hidden) return;
+    const elapsed = Math.min(50, now - (lastTime ?? now));
+    lastTime = now;
+    if (playing) {
+      progress = Math.min(1, progress + elapsed / duration);
+      slider.value = Math.round(progress * 100);
+      if (progress >= 1) {
+        playing = false;
+        vibrating = true;
+        updatePlay();
+      }
+    }
+    const movingPoints = (playing || vibrating) && mode !== 'surface';
+    if (movingPoints) phase += (elapsed / 1000) * (4 + 26 * progress) * Math.sqrt(1 / models[layer].shell);
+    const eased = progress * progress * (3 - 2 * progress);
+    const moving = scene.draw({
+      yaw, pitch, zoom: 40, mode, layer: layer === '1s' ? '1s' : '2p', phase,
+      cloudScale: 1 + (models[layer].scale - 1) * eased,
+      vibration: phase ? 0.003 + 0.021 * eased : 0,
+    }, now);
+    if (playing || movingPoints || moving) queueDraw();
+  }
+
+  function queueDraw() {
+    if (!frame && scene && error.hidden) frame = requestAnimationFrame(draw);
+  }
+
+  function setProgress(value) {
+    playing = false;
+    vibrating = false;
+    progress = value;
+    phase = 0;
+    slider.value = Math.round(value * 100);
+    updatePlay();
+    queueDraw();
+  }
+
+  function setAvailable(available, message = '') {
+    error.textContent = message;
+    error.hidden = available;
+    for (const control of [play, slider, ...cameraControls, ...views]) control.disabled = !available;
+    updatePlay();
+    if (available) queueDraw();
+  }
+
+  function rotate(deltaYaw, deltaPitch) {
+    if (!scene || !error.hidden) return;
+    yaw += deltaYaw;
+    pitch = scene.limitPitch(pitch + deltaPitch);
+    queueDraw();
+  }
+
+  function resetCamera() {
+    yaw = defaultYaw;
+    pitch = defaultPitch;
+    queueDraw();
+  }
+
+  choices.forEach(choice => choice.addEventListener('click', () => {
+    if (layer === choice.dataset.orbital) return;
+    layer = choice.dataset.orbital;
+    updateModel();
+    setProgress(0);
+  }, options));
+
+  views.forEach(view => view.addEventListener('click', () => {
+    mode = view.dataset.mode;
+    views.forEach(button => button.setAttribute('aria-pressed', String(button === view)));
+    lastTime = undefined;
+    updatePlay();
+    queueDraw();
+  }, options));
+  vibrationButton.addEventListener('click', () => {
+    vibrating = !vibrating;
+    lastTime = undefined;
+    updatePlay();
+    queueDraw();
+  }, options);
+
+  slider.addEventListener('input', () => setProgress(slider.valueAsNumber / 100), options);
+  play.addEventListener('click', () => {
+    if (reduced.matches) {
+      setProgress(progress >= 1 ? 0 : 1);
+      return;
+    }
+    if (!playing && progress >= 1) setProgress(0);
+    playing = !playing;
+    lastTime = undefined;
+    updatePlay();
+    queueDraw();
+  }, options);
+  reduced.addEventListener('change', () => setProgress(progress), options);
+  root.querySelectorAll('[data-rotate]').forEach(button => button.addEventListener('click', () => {
+    rotate(Number(button.dataset.rotate) * 0.28, 0);
+  }, options));
+  root.querySelector('[data-camera-reset]').addEventListener('click', resetCamera, options);
+  canvas.addEventListener('keydown', event => {
+    const movement = { ArrowLeft: [-0.18, 0], ArrowRight: [0.18, 0], ArrowUp: [0, 0.18], ArrowDown: [0, -0.18] }[event.key];
+    if (!movement && event.key !== 'Home') return;
+    event.preventDefault();
+    if (movement) rotate(...movement);
+    else resetCamera();
+  }, options);
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || pointer || !scene || !error.hidden) return;
+    pointer = event;
+    canvas.setPointerCapture(event.pointerId);
+  }, options);
+  canvas.addEventListener('pointermove', event => {
+    if (event.pointerId !== pointer?.pointerId) return;
+    rotate((event.clientX - pointer.clientX) * 0.009, (event.clientY - pointer.clientY) * 0.008);
+    pointer = event;
+  }, options);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, event => {
+      if (event.pointerId === pointer?.pointerId) pointer = undefined;
+    }, options);
+  }
+
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    setProgress(progress);
+    setAvailable(false, '3B çizim bağlantısı kesildi.');
+  }, options);
+  canvas.addEventListener('webglcontextrestored', () => setAvailable(true), options);
+  const resize = new ResizeObserver(queueDraw);
+  resize.observe(canvas);
+
+  updateModel();
+  updatePlay();
+  setAvailable(false, '3B sahne yükleniyor…');
+  import('./carbon-scene.js').then(({ createContractionScene }) => {
+    if (listeners.signal.aborted) return;
+    scene = createContractionScene(canvas);
+    setAvailable(true);
+  }).catch(() => {
+    if (!listeners.signal.aborted) setAvailable(false, 'Tarayıcı 3B sahneyi başlatamadı.');
+  });
+
+  return () => {
+    listeners.abort();
+    resize.disconnect();
+    cancelAnimationFrame(frame);
+    scene?.destroy();
+  };
+}

@@ -17,7 +17,7 @@ export const chapters = ['Atom ve orbitaller', 'Çekirdek ve sınırlar', 'Periy
 export const startingPoints = {
   modeller: ['Önce atomu tanı', 'Atomun merkezinde çekirdek bulunur. Çekirdeğin içinde pozitif yüklü protonlar ve yüksüz nötronlar vardır. Negatif yüklü elektronlar çekirdeğin çevresinde bulunabilir. Örneğin oksijenin atom numarası 8’dir. Her oksijen çekirdeğinde 8 proton, nötr oksijen atomunda 8 elektron bulunur. Bir atom elektron kaybederse pozitif yüklü bir iyona dönüşür.'],
   'relativistik-etkiler': ['Görelilik burada ne demek?', 'Günlük hızlarda basit hareket kuralları işe yarar. Hız ışık hızının önemli bir bölümüne ulaştığında enerji ile hareket arasındaki ilişkiyi özel görelilikle hesaplarız. Ağır atomlarda bu düzeltme önem kazanır. Enerji düzeyi bir elektronun alabileceği enerji değerlerinden biridir. Düşük enerji düzeyindeki elektronu koparmak genellikle daha zordur.'],
-  'dogrudan-etki': ['Bir orbitalin küçüldüğünü nasıl anlarız?', 'Ölçüm yapılmadan önce elektronun nerede bulunabileceğini bir olasılık dağılımıyla anlatırız. Nokta bulutundaki sık bölgeler daha olası konumlardır. Laboratuvarda iki dağılım aynı ölçekte çizilir. Sağdaki bulut merkeze daha yakın görünüyorsa buna büzülme deriz.'],
+  'dogrudan-etki': ['Bir orbitalin küçüldüğünü nasıl anlarız?', 'Ölçüm yapılmadan önce elektronun nerede bulunabileceğini bir olasılık dağılımıyla anlatırız. Nokta bulutundaki sık bölgeler daha olası konumlardır. Geçiş boyunca sahnenin ölçeği sabit kalır. Bulut merkeze yaklaştığında buna büzülme deriz.'],
   'dolayli-etki': ['İç ve dış elektronlar', 'Bir atomda bazı elektronlar genellikle çekirdeğe yakın, bazıları daha uzakta bulunur. Bir dış elektrona iki etki birlikte ulaşır. Pozitif çekirdek onu çeker, negatif iç elektronlar onu iter. Bu iki etki birlikte dış elektronun hissettiği çekimi belirler.'],
   'dirac-fock': ['Bu hesap hangi soruyu çözer?', 'Örneğin bir elektron 8s ve 7d seçeneklerinden hangisinde daha düşük enerjiye sahip olur? Diğer elektronların konumları da cevabı etkiler. Her elektronu ve tüm etkileşimlerini tek seferde çözmek zor olduğundan, yöntem bu etkileşimleri adım adım yaklaşık olarak hesaplar.'],
   'kararlilik-adasi': ['Önce element ve izotop farkı', 'Karbon-12 de karbon-14 de 6 proton taşır. Karbon-12’nin 6, karbon-14’ün 8 nötronu vardır. Bu yüzden aynı elementin iki izotopudurlar. Radyoaktif bozunma, bir çekirdeğin kendiliğinden dönüşmesidir. Örneğin yarı ömrü 1 saat olan 1000 benzer çekirdekten bir saat sonra ortalama 500 kadarı bozunmadan kalır.'],
@@ -59,10 +59,9 @@ export const lessons = [
       ['Büzülme ne demek?', 's orbitalleri çekirdeğe yakın bölgede önemlidir. Relativistik hesap aynı atomda bu orbitallerin dağılımının içeri kaydığını ve enerjilerinin düşebildiğini gösterir. Büzülme, çekirdekten uzaklığa göre olasılık dağılımındaki değişimdir.'],
       ['p orbitallerinde aynı etki mi var?', 'Relativistik p₁/₂ bileşeni çekirdeğe yakın bölgeyi p₃/₂ bileşeninden daha fazla örnekleyebilir. Bu fark, spin-yörünge ayrılmasıyla birlikte p₁/₂’nin bazı ağır atomlarda daha güçlü kararlılaşmasına yol açar.'],
     ],
-    visual: ['Aynı ölçekte orbital karşılaştırması'], orbital: 's',
     detail: 'Dirac dalga fonksiyonunda büyük ve küçük bileşenler bulunur. p₁/₂ durumunun küçük bileşeni s benzeri açısal davranış gösterir. Laboratuvardaki şekiller bu mekanizmayı nitel olarak temsil eder.',
     question: ['Olasılık eğrisinin tepe noktası sola kayarsa ne anlam çıkarırsın?', 'En olası uzaklık azalır. Elektronun radyal olasılık dağılımı daha iç bölgeye kaymıştır.'],
-    refs: ['relativity', 'review'], link: ['#/laboratuvar/s', 'Büzülmeyi 3B incele'],
+    refs: ['relativity', 'review'], link: ['#/laboratuvar/s', 'Radyal eğrileri karşılaştır'],
   },
   {
     id: 'dolayli-etki', chapter: 0, title: 'Dolaylı etki ve perdeleme', icon: 'out',

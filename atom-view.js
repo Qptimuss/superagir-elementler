@@ -307,6 +307,7 @@ export function mountAtom(root) {
     } else {
       yaw += (event.clientX - previous.x) * 0.009;
       pitch += (event.clientY - previous.y) * 0.009;
+      pitch = activeCarbon()?.limitPitch(pitch) ?? pitch;
       queueDraw();
     }
     pointerPositions.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -379,6 +380,7 @@ export function mountAtom(root) {
       event.preventDefault();
       yaw += move[0] * 0.14;
       pitch += move[1] * 0.14;
+      pitch = activeCarbon()?.limitPitch(pitch) ?? pitch;
       queueDraw();
     } else if (['+', '=', '-', 'Home'].includes(event.key)) {
       event.preventDefault();

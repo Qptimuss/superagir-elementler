@@ -129,6 +129,70 @@ details p { margin-top: 9px; }
 .shape-controls label { flex: 1 1 135px; max-width: 280px; }
 .shape-lab .filters label { min-width: 0; }
 .shape-lab .filters select { max-width: 100%; }
+.contraction {
+  --cloud-accent: #7451cb;
+  margin-block: 24px 30px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  overflow: hidden;
+  background: var(--white);
+}
+.contraction[data-orbital="2p12"] { --cloud-accent: #9c3e73; }
+.contraction-header, .contraction-controls {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 13px 20px;
+  padding: 14px clamp(12px, 2.8vw, 23px);
+}
+.contraction-header h2 { font-size: clamp(1.32rem, 3vw, 1.72rem); }
+.contraction-switch, .contraction-camera { display: flex; gap: 8px; }
+.contraction-switch button, .contraction-camera button, .contraction-controls button { min-width: 44px; min-height: 44px; }
+.contraction-switch button[aria-pressed="true"] {
+  color: var(--white); background: var(--cloud-accent); border-color: var(--cloud-accent);
+}
+.contraction-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(218px, 28%); }
+.contraction-stage {
+  position: relative; min-width: 0; min-height: 325px;
+  background: radial-gradient(ellipse at 48% 41%, #29214b, #17122e 68%, #100e23);
+  color: #faf7ff;
+}
+.contraction-stage canvas {
+  display: block; width: 100%; height: clamp(325px, 42vw, 470px); cursor: grab; touch-action: none;
+}
+.contraction-stage canvas:active { cursor: grabbing; }
+.contraction-stage canvas:focus-visible { outline: 3px solid var(--cyan); outline-offset: -4px; }
+.contraction-scene-label { position: absolute; top: 16px; left: 18px; display: grid; gap: 3px; pointer-events: none; }
+.contraction-scene-label strong { font: 700 1.45rem/1 "Barlow", sans-serif; }
+.contraction-scene-label span, #contraction-camera-hint { font-size: .8rem; color: #ded5f0; }
+#contraction-camera-hint { position: absolute; bottom: 20px; left: 18px; pointer-events: none; }
+.contraction-camera { position: absolute; right: 14px; bottom: 12px; }
+.contraction-camera button { background: #211a3b; color: #faf7ff; border-color: #655681; padding-inline: 9px; }
+.contraction-camera button:hover { background: #352854; }
+.contraction-error { position: absolute; inset: 40% 15px auto; text-align: center; pointer-events: none; }
+.contraction-readout {
+  display: grid; align-content: center; gap: 16px;
+  padding: clamp(16px, 3vw, 31px); background: #f3effa;
+}
+.contraction-speed h3 { font: 700 1rem/1.3 "DM Sans", sans-serif; }
+.contraction-value {
+  color: var(--cloud-accent); font: 700 clamp(2.35rem, 5vw, 3.55rem)/1.08 "Barlow", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.contraction-meter { margin-block: 9px 7px; height: 5px; border-radius: 9px; background: #e0d8ef; overflow: hidden; }
+.contraction-meter span { display: block; height: 100%; background: var(--cloud-accent); border-radius: inherit; }
+.contraction-speed small, .contraction-note { font-size: .82rem; color: var(--muted); }
+.contraction-description { border-top: 1px solid var(--line); padding-top: 14px; font-size: .94rem; }
+.contraction-controls { justify-content: start; }
+.contraction-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.contraction-actions .primary { min-width: 170px; }
+.contraction [data-vibration] { padding-inline: 9px; }
+.contraction-range { display: grid; flex: 1 1 220px; min-width: 0; }
+.contraction-range label { font-size: .89rem; font-weight: 700; }
+.contraction-range input { height: 32px; margin: 0; accent-color: var(--cloud-accent); }
+.contraction-range div { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+@media (max-width: 680px) {
+  .contraction-grid { grid-template-columns: minmax(0, 1fr); }
+  .contraction-readout { gap: 10px; }
+  #contraction-camera-hint { bottom: 63px; left: 14px; }
+}
 .relativity-lab { scroll-margin-top: 18px; }
 .step-body { padding: 8px 16px 12px; }
 .step-counter { margin-bottom: 6px; color: var(--purple); font-size: .85rem; font-weight: 700; }
