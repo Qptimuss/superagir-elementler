@@ -5,7 +5,7 @@ import { mountPeriodicTables, periodicURL } from './periodic-tables.js?v=16';
 import { mountShapes, shapesMarkup } from './orbital-shapes.js';
 import { lessonActivity, mountActivity } from './lesson-labs.js';
 import { contractionMarkup, mountContraction } from './contraction-view.js?v=8';
-import { energyMarkup, mountEnergy } from './orbital-energy.js?v=10';
+import { energyMarkup, mountEnergy } from './orbital-energy.js?v=17';
 
 const main = document.querySelector('main');
 const order = (i) => String(i + 1).padStart(2, '0');

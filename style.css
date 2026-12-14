@@ -303,9 +303,16 @@ html:has(.contraction-expanded) { overflow: hidden; }
 .energy-connection.energy-empty { opacity: .56; }
 .energy-level { position: absolute; inset-inline: 0; border-top: 2px solid; }
 .energy-level.energy-empty { border-top-style: dashed; }
-.energy-level-label { position: absolute; bottom: 5px; inset-inline: 0; display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: clamp(.84rem, 2.5vw, 1.1rem); font-weight: 800; }
+.energy-level-label { position: absolute; bottom: calc(100% + 5px); inset-inline: 0; display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: clamp(.84rem, 2.5vw, 1.1rem); font-weight: 800; }
 .energy-electrons { padding: 2px 6px; border-radius: 5px; background: #ffffff1c; color: var(--white); font-size: .77rem; white-space: nowrap; }
+.energy-slots { display: flex; flex-wrap: wrap; gap: 3px; padding-top: 7px; }
+.energy-slots i { width: clamp(7px, 2vw, 10px); height: clamp(7px, 2vw, 10px); border: 1px solid currentColor; border-radius: 50%; }
+.energy-slots .occupied { background: currentColor; }
 .energy-figure figcaption strong { color: var(--ink); }
+.energy-guide { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 15px; }
+.energy-guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 10px; margin-top: 12px; }
+.energy-guide-grid p { border-radius: 8px; padding: 10px 12px; background: var(--paper); color: var(--muted); font-size: .9rem; }
+.energy-guide-grid strong { display: block; color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   #energy-play { display: none; }
 }
