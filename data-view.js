@@ -1,10 +1,11 @@
-import { blockRows, elements, types } from './elements.js';
+import { elements, types } from './elements.js';
 import { sources } from './lessons.js';
 import { mountIonizationTrend, trendURL } from './ionization-trend.js?v=13';
+import { mountPeriodicTables } from './periodic-tables.js';
 
 const tabs = [
   ['grafik', 'İyonlaşma grafiği'], ['karsilastir', 'Karşılaştır'],
-  ['matris', 'Elektron dizilimi matrisi'], ['bloklar', '8.–9. periyotlar'],
+  ['matris', 'Elektron dizilimi matrisi'], ['tablolar', 'Periyodik tablolar'],
 ];
 const viewURL = (tab) => '#/veri/' + tab;
 const source = (key) => key ? `<a href="${sources[key][1]}">${sources[key][0]}</a>` : 'Kaynakta veri yok';
@@ -193,18 +194,8 @@ function matrix(root, id) {
   render();
 }
 
-function blocks(root) {
-  root.innerHTML = `<h2>Pyykkö’nün 8. ve 9. periyot önerisi</h2>
-    <p class="note">Her sayı bir atom numarasıdır. Önerilen grup bilgisi hücrenin kaydında gösterilir. 8p₃/₂’nin 8. periyoda yerleştirilmesi nedeniyle şema artan Z sırasını izlemez.</p>
-    ${[8, 9].map((period) => `<section class="panel table-detail"><h3>${period}. periyot</h3><div class="block-map">
-      ${blockRows.filter(([p]) => p === period).map(([, orbital, list]) => `<div class="block-line"><strong>${orbital}</strong><div class="block-tiles ${orbital[1]}">
-      ${list.map((z) => `<a href="${viewURL('matris')}/${z}" aria-label="Z ${z}, ${orbital} önerisi">${z}</a>`).join('')}</div></div>`).join('')}
-    </div></section>`).join('')}
-    <p class="note">${source('pyykko')} · Şekil 3</p>`;
-}
-
 export function mountData(main, type, id, other) {
-  const active = tabs.some(([key]) => key === type) ? type : 'grafik';
+  const active = type === 'bloklar' ? 'tablolar' : tabs.some(([key]) => key === type) ? type : 'grafik';
   const trend = active === 'grafik' && id === 'sapma';
   main.innerHTML = `<div class="container page">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Veri Keşfi</span></div>
@@ -219,6 +210,6 @@ export function mountData(main, type, id, other) {
   if (trend) return mountIonizationTrend(root, other);
   if (active === 'karsilastir') compare(root, validZ(id, 82), validZ(other, 114));
   else if (active === 'matris') matrix(root, id);
-  else if (active === 'bloklar') blocks(root);
+  else if (active === 'tablolar') mountPeriodicTables(root, type === 'bloklar' ? 'pyykko' : id);
   else chart(root);
 }

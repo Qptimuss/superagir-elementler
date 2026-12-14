@@ -1,8 +1,7 @@
-import { chapters, lessons, sources, startingPoints } from './lessons.js';
+import { chapters, lessons, sources, startingPoints } from './lessons.js?v=15';
 import { mountLab, mountPlate, orbitals } from './orbitals.js';
-import { mountData } from './data-view.js?v=13';
+import { mountData } from './data-view.js?v=15';
 import { mountShapes, shapesMarkup } from './orbital-shapes.js';
-import { mountAtom } from './atom-view.js';
 import { lessonActivity, mountActivity } from './lesson-labs.js';
 import { contractionMarkup, mountContraction } from './contraction-view.js?v=8';
 import { energyMarkup, mountEnergy } from './orbital-energy.js?v=10';
@@ -98,7 +97,6 @@ function labPage(type, section) {
     <header class="page-head"><h1>Orbital Laboratuvarı</h1><p>Önce orbitallerin şekillerine bak, sonra güçlü çekirdek çekiminin dağılımı nasıl değiştirebildiğini incele.</p></header>
     <button type="button" class="lesson-link" id="jump-compare">Büzülme ve genişlemeyi karşılaştır ↓</button>
     <button type="button" class="lesson-link" id="jump-energy">Orbital enerji diyagramını incele ↓</button>
-    <a class="button lesson-link" href="#/atom">Orbitalleri bir atomda gör →</a>
     ${shapesMarkup()}
     <section class="relativity-lab" aria-labelledby="relativity-title">
     <h2 id="relativity-title" tabindex="-1">Büzülme ve genişleme</h2>
@@ -155,22 +153,16 @@ function sourcePage() {
 }
 
 let cleanup;
-let atomView;
 let first = true;
 function render() {
   if (location.hash && !location.hash.startsWith('#/')) return;
+  if (/^#\/atom(?:\/|$)/.test(location.hash)) history.replaceState(history.state, '', '#/laboratuvar');
   const [page, arg, id, other] = location.hash.slice(2).split('/');
-  if (page === 'atom' && atomView) {
-    atomView.select(arg);
-    return;
-  }
   const activeField = document.activeElement?.id;
   cleanup?.();
   cleanup = undefined;
-  atomView = undefined;
-  document.body.classList.toggle('atlas-active', page === 'atom');
   const index = lessons.findIndex((l) => l.id === arg);
-  const navKey = page === 'laboratuvar' ? 'lab' : page === 'veri' ? 'data' : page === 'atom' ? 'atom' : ['', 'ders'].includes(page) ? 'home' : '';
+  const navKey = page === 'laboratuvar' ? 'lab' : page === 'veri' ? 'data' : ['', 'ders'].includes(page) ? 'home' : '';
   document.querySelectorAll('[data-nav]').forEach((link) => {
     if (link.dataset.nav === navKey) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
@@ -178,11 +170,6 @@ function render() {
   if (!page) cleanup = home();
   else if (page === 'ders' && index >= 0) cleanup = lessonPage(index);
   else if (page === 'laboratuvar') cleanup = labPage(Object.hasOwn(orbitals, arg) ? arg : 's', arg);
-  else if (page === 'atom') {
-    atomView = mountAtom(main);
-    atomView.select(arg);
-    cleanup = atomView.destroy;
-  }
   else if (page === 'veri') cleanup = mountData(main, arg, id, other);
   else if (page === 'kaynaklar') sourcePage();
   else main.innerHTML = '<div class="container not-found"><h1>Sayfa bulunamadı</h1><a href="#/">Konulara dön</a></div>';
