@@ -1,12 +1,12 @@
 import { blockRows, elements } from './elements.js';
-import { sources } from './lessons.js?v=15';
+import { sources } from './lessons.js?v=16';
 
 const range = (first, last) => Array.from({ length: last - first + 1 }, (_, i) => first + i);
 const known = elements.slice(0, 118);
 const groups = range(1, 18).map(group => [group, group, 1]);
 const periodPosition = (period, series) => `${period}. periyot · ${series}`;
 const groupPosition = (period, group) => periodPosition(period, `Grup ${group}`);
-const modelURL = model => `#/veri/tablolar/${model}`;
+export const periodicURL = model => '#/periyodik-tablolar' + (model ? `/${model}` : '');
 
 function cell(z, column, block, position) {
   return { element: elements[z - 1], column, block, position };
@@ -102,19 +102,31 @@ function pyykkoTable() {
 const models = {
   seaborg: {
     name: 'Glenn T. Seaborg',
-    description: 'Seaborg’un genişletilmiş tablosu 168’e kadar uzanır. 5g ve 6f süperaktinit dizileri, aşağıda ayrı satırlarda gösterilir.',
+    description: 'Genişletilmiş periyot düzeni 168’e kadar uzanır.',
+    explanation: [
+      ['Aktinitlerden süperaktinitlere', 'Seaborg, lantanitler ve aktinitlerde iç f alt kabuklarının dolmasına benzer bir seri öngördü. Sekizinci periyotta 5g ve 6f alt kabuklarının dolacağını varsaydığı elementleri süperaktinitler olarak grupladı. Bu tabloda 5g ve 6f ayrı satırlarda gösteriliyor.'],
+      ['Element 121 neden Grup 3’te?', 'Seaborg, sekizinci periyodun başını önceki periyotlara benzetti. 119 ve 120’yi Grup 1 ve 2’ye, 121’i de lantanyum ve aktinyumun bulunduğu Grup 3’e koydu. Süperaktinit dizisi bu yerleşimde 122 ile başlar.'],
+    ],
     references: [sources.seaborg, ['Seaborg’un özgün şeması · XBL 751-2036', 'https://www.meta-synthesis.com/webbook/35_pt/pt_database.php?PT_id=945']],
     build: seaborgTable,
   },
   janet: {
     name: 'Charles Janet',
-    description: 'Sol basamak düzeninde s bloğu sağdadır. Her satır aynı n + ℓ toplamına sahip alt kabukları bir araya getirir. Bu düzende helyum berilyumun üzerinde yer alır.',
+    description: 'Sol basamak tablosu 120’ye kadar uzanır.',
+    explanation: [
+      ['Satırları n + ℓ belirler', 'n kabuğu, ℓ ise alt kabuğun türünü belirtir. Aynı n + ℓ toplamına sahip alt kabuklar bir satıra yerleşir. Örneğin 2p ile 3s’nin toplamı 3’tür. Aynı toplamda daha küçük n önce geldiğinden 2p, 3s’nin solunda görünür.'],
+      ['Helyum neden berilyumun üzerinde?', 'Janet’in blok düzeninde s alt kabuğunun iki hücresi sağdadır. Helyum 1s², berilyum ise dış kabuğunda 2s² dizilimine sahip olduğu için ikisi s bloğunun aynı sütununa yerleşir.'],
+    ],
     references: [sources.janet],
     build: janetTable,
   },
   pyykko: {
     name: 'Pekka Pyykkö',
-    description: 'İlk yedi periyot güncel kompakt düzenle, 8. ve 9. periyotlar Pyykkö’nün 172’ye kadar uzanan önerisiyle gösterilir. Bazı 8p hücreleri atom numarası sırasının dışında yer alır.',
+    description: 'İlk yedi periyot güncel kompakt düzende gösterilir. 8. ve 9. periyotlar Pyykkö’nün 172’ye kadar uzanan önerisidir.',
+    explanation: [
+      ['Atom ve iyon hesapları blokları belirler', 'Pyykkö, göreliliği hesaba katan Dirac–Fock yöntemiyle nötr atomları ve iyonları inceledi. Bu yüzden Element 121 tabloda 5g dizisindeyken, sitedeki nötr atom hesabı [Og] 8s² 8p₁/₂¹ dizilimini verir. Yerleşimde iyon hesapları da rol oynar.'],
+      ['8p hücreleri neden ayrılıyor?', 'Spin-yörünge etkileşimi 8p alt kabuğunu iki enerji düzeyine ayırır. Daha düşük enerjili 8p₁/₂ bölümü 139 ve 140’a, 8p₃/₂ bölümü ise 169–172’ye karşılık gelir. Bu yüzden aynı 8. periyotta atom numaraları kesintisiz ilerlemez.'],
+    ],
     references: [sources.pyykko],
     build: pyykkoTable,
   },
@@ -137,17 +149,18 @@ function tableRow({ label, cells, marker }) {
 
 export function mountPeriodicTables(root, requestedModel) {
   const key = Object.hasOwn(models, requestedModel) ? requestedModel : 'seaborg';
-  const { name, description, references, build } = models[key];
+  const { name, description, explanation, references, build } = models[key];
   const { columns, headers, axis, rows, series } = build();
   const entries = new Map([...rows, ...series].flatMap(row => row.cells.map(entry => [String(entry.element.z), entry])));
-  root.innerHTML = `<section class="periodic-models" aria-labelledby="periodic-title">
-    <h2 id="periodic-title">Periyodik tablolar</h2>
+  root.innerHTML = `<div class="container page periodic-models">
+    <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Periyodik Tablolar</span></div>
+    <header class="page-head"><h1>Periyodik Tablolar</h1><p>Seaborg, Janet ve Pyykkö’nün düzenlerini karşılaştır. Bilgilerini görmek için tablodaki bir elemente tıkla.</p></header>
     <nav class="tabs periodic-model-tabs" aria-label="Periyodik tablo modelleri">
-      ${Object.entries(models).map(([id, model]) => `<a href="${modelURL(id)}" ${key === id ? 'aria-current="page"' : ''}>${model.name}</a>`).join('')}
+      ${Object.entries(models).map(([id, model]) => `<a href="${periodicURL(id)}" ${key === id ? 'aria-current="page"' : ''}>${model.name}</a>`).join('')}
     </nav>
-    <h3 id="periodic-model-name">${name}</h3>
+    <h2 id="periodic-model-name">${name}</h2>
     <p class="note">${description}</p>
-    <p class="note">Bilgilerini görmek için bir elemente tıkla. Kesik kenarlı hücreler kuramsal yerleşimlerdir. Geniş tablolarda yana kaydırabilirsin.</p>
+    <p class="note">Kesik kenarlı hücreler kuramsal yerleşimlerdir. Geniş tablolarda yana kaydırabilirsin.</p>
     <ul class="periodic-legend" aria-label="Orbital blokları">
       ${[...(key === 'janet' ? 'spdf' : 'spdfg')].map(block => `<li><i data-block="${block}" aria-hidden="true"></i>${block} bloğu</li>`).join('')}
     </ul>
@@ -160,6 +173,10 @@ export function mountPeriodicTables(root, requestedModel) {
         ${series.length ? `<div class="periodic-series">${series.map(tableRow).join('')}</div>` : ''}
       </div>
     </div>
+    <section class="panel periodic-explanation" aria-labelledby="periodic-explanation-title">
+      <h3 id="periodic-explanation-title">Elementler neden böyle yerleşiyor?</h3>
+      <div class="periodic-reasons">${explanation.map(([title, copy]) => `<div><h4>${title}</h4><p>${copy}</p></div>`).join('')}</div>
+    </section>
     <p class="note">Nötr elektron dizilimleri projenin ortak veri kümesinden alınır. ${references.map(([label, url]) => `<a href="${url}">${label}</a>`).join(' · ')}</p>
     <dialog class="periodic-dialog" aria-labelledby="periodic-element-name">
       <div class="periodic-dialog-head">
@@ -168,7 +185,7 @@ export function mountPeriodicTables(root, requestedModel) {
       </div>
       <dl></dl>
     </dialog>
-  </section>`;
+  </div>`;
 
   const scroll = root.querySelector('.periodic-scroll');
   if (key === 'janet') scroll.scrollLeft = scroll.scrollWidth;

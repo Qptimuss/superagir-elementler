@@ -404,8 +404,7 @@ td a { display: inline-flex; min-height: 26px; align-items: center; }
 dl { margin-bottom: 0; }
 dt { color: var(--muted); font-weight: 700; font-size: .84rem; margin-top: 12px; }
 dd { margin: 3px 0 0; overflow-wrap: anywhere; }
-.periodic-model-tabs { margin-top: 12px; }
-.periodic-models > h3 { font-size: 1.3rem; }
+.periodic-models > h2 { font-size: 1.75rem; }
 .periodic-scroll { overflow-x: auto; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
 .periodic-board { --periodic-label: 5.25rem; width: max(100%, calc(var(--periodic-label) + var(--periodic-columns) * 37px)); }
 .periodic-row { display: grid; grid-template-columns: var(--periodic-label) repeat(var(--periodic-columns), minmax(0, 1fr)); gap: 3px; margin-block: 3px; }
@@ -441,6 +440,10 @@ dd { margin: 3px 0 0; overflow-wrap: anywhere; }
 .periodic-config { overflow-wrap: anywhere; }
 .periodic-block-label { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 4px; background: var(--block-bg); color: var(--block-ink); }
 .periodic-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.periodic-explanation { margin-top: 18px; }
+.periodic-reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 16px 28px; margin-top: 13px; }
+.periodic-reasons h4 { margin: 0 0 4px; color: var(--purple); font-size: 1rem; }
+.periodic-reasons p { max-width: 65ch; color: var(--muted); }
 .not-found { padding-block: 60px; }
 @media (max-width: 850px) {
   .container { width: calc(100% - 40px); }

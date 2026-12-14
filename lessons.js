@@ -40,7 +40,7 @@ export const lessons = [
     visual: ['Periyodik tablonun üç düzeni', ['Seaborg · Süperaktinit serisi', 'Janet · Sol basamak düzeni', 'Pyykkö · Atom ve iyon hesapları']],
     detail: 'Pyykkö’nün şemasında 5g dizisi 121–138’e yerleşir, ancak serinin başındaki nötr atomların 8p₁/₂, 7d veya 6f orbitalleri dolu olabilir.',
     question: ['Bir elementin tablodaki bloğu, nötr atomun elektron dizilimini tek başına verir mi?', 'Yerleşim kuralı modele bağlıdır. Pyykkö bazı blok atamalarında iyon hesaplarını kullanır.'],
-    refs: ['seaborg', 'janet', 'pyykko'], link: ['#/veri/tablolar', 'Periyodik tabloları aç'],
+    refs: ['seaborg', 'janet', 'pyykko'], link: ['#/periyodik-tablolar', 'Periyodik tabloları aç'],
   },
   {
     id: 'relativistik-etkiler', chapter: 0, title: 'Relativistik etkiler', icon: 'wave',
@@ -135,7 +135,7 @@ export const lessons = [
     visual: ['Pyykkö’nün önerdiği alt kabuklar', ['8. periyot · 8s, 5g, 8p₁/₂, 6f, 7d, 8p₃/₂', '9. periyot · 9s ve 9p₁/₂']],
     detail: 'Örneğin Z=121, Pyykkö’nün 5g dizisine yerleşir. Fricke ve Soff’un nötr temel hâl hesabı [Og] 8s² 8p₁/₂¹ verir.',
     question: ['Z=121’in 5g bloğuna konması nötr atomunda 5g elektronu olduğunu gösterir mi?', 'Blok bir model yerleşimidir. Nötr atom için ayrıca hesaplanan dizilimi kontrol et.'],
-    refs: ['pyykko', 'dfs'], link: ['#/veri/tablolar/pyykko', 'Pyykkö’nün tablosunu aç'],
+    refs: ['pyykko', 'dfs'], link: ['#/periyodik-tablolar/pyykko', 'Pyykkö’nün tablosunu aç'],
   },
   {
     id: 'grup-benzerligi', chapter: 2, title: 'Grup benzerliği ve relativistik sapma', icon: 'compare',

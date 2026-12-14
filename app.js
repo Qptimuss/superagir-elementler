@@ -1,6 +1,7 @@
-import { chapters, lessons, sources, startingPoints } from './lessons.js?v=15';
+import { chapters, lessons, sources, startingPoints } from './lessons.js?v=16';
 import { mountLab, mountPlate, orbitals } from './orbitals.js';
-import { mountData } from './data-view.js?v=15';
+import { mountData } from './data-view.js?v=16';
+import { mountPeriodicTables, periodicURL } from './periodic-tables.js?v=16';
 import { mountShapes, shapesMarkup } from './orbital-shapes.js';
 import { lessonActivity, mountActivity } from './lesson-labs.js';
 import { contractionMarkup, mountContraction } from './contraction-view.js?v=8';
@@ -154,15 +155,18 @@ function sourcePage() {
 
 let cleanup;
 let first = true;
+const navigation = { '': 'home', ders: 'home', laboratuvar: 'lab', 'periyodik-tablolar': 'periodic', veri: 'data' };
 function render() {
   if (location.hash && !location.hash.startsWith('#/')) return;
   if (/^#\/atom(?:\/|$)/.test(location.hash)) history.replaceState(history.state, '', '#/laboratuvar');
+  const oldTable = location.hash.match(/^#\/veri\/(tablolar|bloklar)(?:\/([^/]+))?(?:\/|$)/);
+  if (oldTable) history.replaceState(history.state, '', periodicURL(oldTable[1] === 'bloklar' ? 'pyykko' : oldTable[2]));
   const [page, arg, id, other] = location.hash.slice(2).split('/');
   const activeField = document.activeElement?.id;
   cleanup?.();
   cleanup = undefined;
   const index = lessons.findIndex((l) => l.id === arg);
-  const navKey = page === 'laboratuvar' ? 'lab' : page === 'veri' ? 'data' : ['', 'ders'].includes(page) ? 'home' : '';
+  const navKey = navigation[page];
   document.querySelectorAll('[data-nav]').forEach((link) => {
     if (link.dataset.nav === navKey) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
@@ -170,6 +174,7 @@ function render() {
   if (!page) cleanup = home();
   else if (page === 'ders' && index >= 0) cleanup = lessonPage(index);
   else if (page === 'laboratuvar') cleanup = labPage(Object.hasOwn(orbitals, arg) ? arg : 's', arg);
+  else if (page === 'periyodik-tablolar') mountPeriodicTables(main, arg);
   else if (page === 'veri') cleanup = mountData(main, arg, id, other);
   else if (page === 'kaynaklar') sourcePage();
   else main.innerHTML = '<div class="container not-found"><h1>Sayfa bulunamadı</h1><a href="#/">Konulara dön</a></div>';

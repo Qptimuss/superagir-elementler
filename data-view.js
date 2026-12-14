@@ -1,11 +1,10 @@
 import { elements, types } from './elements.js';
 import { sources } from './lessons.js';
 import { mountIonizationTrend, trendURL } from './ionization-trend.js?v=13';
-import { mountPeriodicTables } from './periodic-tables.js';
 
 const tabs = [
   ['grafik', 'İyonlaşma grafiği'], ['karsilastir', 'Karşılaştır'],
-  ['matris', 'Elektron dizilimi matrisi'], ['tablolar', 'Periyodik tablolar'],
+  ['matris', 'Elektron dizilimi matrisi'],
 ];
 const viewURL = (tab) => '#/veri/' + tab;
 const source = (key) => key ? `<a href="${sources[key][1]}">${sources[key][0]}</a>` : 'Kaynakta veri yok';
@@ -195,7 +194,7 @@ function matrix(root, id) {
 }
 
 export function mountData(main, type, id, other) {
-  const active = type === 'bloklar' ? 'tablolar' : tabs.some(([key]) => key === type) ? type : 'grafik';
+  const active = tabs.some(([key]) => key === type) ? type : 'grafik';
   const trend = active === 'grafik' && id === 'sapma';
   main.innerHTML = `<div class="container page">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Veri Keşfi</span></div>
@@ -210,6 +209,5 @@ export function mountData(main, type, id, other) {
   if (trend) return mountIonizationTrend(root, other);
   if (active === 'karsilastir') compare(root, validZ(id, 82), validZ(other, 114));
   else if (active === 'matris') matrix(root, id);
-  else if (active === 'tablolar') mountPeriodicTables(root, type === 'bloklar' ? 'pyykko' : id);
   else chart(root);
 }
