@@ -15,12 +15,16 @@ export const trendURL = (z = defaultTarget) => `#/veri/grafik/sapma/${z}`;
 export function fitIonizationTrend(group, beforePeriod = 8) {
   if (group == null) return null;
   const rows = elements.filter(el => el.z <= 118 && el.group === group && el.period < beforePeriod && el.kind === 'experiment' && el.energy);
+  return fitPeriodTrend(rows, row => Number(row.energy));
+}
+
+export function fitPeriodTrend(rows, valueOf) {
   const n = rows.length;
   const critical = t95[n - 2];
   if (!critical) return null;
 
   const xs = rows.map(row => periodTerm(row.period));
-  const ys = rows.map(row => Number(row.energy));
+  const ys = rows.map(valueOf);
   const xMean = mean(xs);
   const yMean = mean(ys);
   const xx = xs.reduce((sum, x) => sum + (x - xMean) ** 2, 0);

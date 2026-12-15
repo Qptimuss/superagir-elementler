@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fitIonizationTrend } from '../ionization-trend.js';
+import { comparisonTargets, propertyComparisons, relativeDeviation } from '../property-comparison.js';
+
+test('property deviation divides by the published relativistic value', () => {
+  assert.equal(relativeDeviation(300, 240), 0.25);
+  assert.equal(relativeDeviation(180, 240), -0.25);
+  assert.equal(relativeDeviation(300, null), null);
+  assert.equal(relativeDeviation(300, 0), null);
+});
+
+test('element 121 uses known group analogues and only calculates sourced deviations', () => {
+  assert.ok(comparisonTargets.every(el => el.z > 118 && el.energySource === 'pyykko'));
+  const element = comparisonTargets.find(el => el.z === 121);
+  const [ionization, ...otherProperties] = propertyComparisons(element);
+  assert.deepEqual(ionization.rows.map(el => el.symbol), ['Sc', 'Y', 'La', 'Ac']);
+  assert.equal(ionization.prediction.toFixed(2), '5.30');
+  assert.equal(ionization.published, 3.07);
+  assert.equal((ionization.deviation * 100).toFixed(1), '72.6');
+  assert.ok(otherProperties.every(property => property.prediction > 0 && property.deviation === null));
+});
 
 test('period 8 predictions use only experimental reference elements in the selected group', () => {
   const examples = [

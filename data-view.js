@@ -1,6 +1,7 @@
 import { elements, types } from './elements.js';
-import { sources } from './lessons.js';
-import { mountIonizationTrend, trendURL } from './ionization-trend.js?v=13';
+import { sources } from './lessons.js?v=18';
+import { comparisonTargets, comparisonURL, mountPropertyComparison } from './property-comparison.js?v=18';
+import { mountIonizationTrend, trendURL } from './ionization-trend.js?v=18';
 
 const tabs = [
   ['grafik', 'İyonlaşma grafiği'], ['karsilastir', 'Karşılaştır'],
@@ -52,7 +53,7 @@ function chartMarkup(rows, lower, upper) {
       const marker = el.kind === 'theory' ? `<rect x="${px-4}" y="${py-4}" width="8" height="8" fill="${color}"/>`
         : el.kind === 'estimate' ? `<path d="M${px} ${py-5}l5 5-5 5-5-5z" fill="${color}"/>`
         : `<circle cx="${px}" cy="${py}" r="3.4" fill="${color}"/>`;
-      return `<a href="${viewURL('karsilastir')}/${el.z}/${el.z === 82 ? 114 : 82}" data-z="${el.z}" aria-label="${el.name}, ${energyText(el)}, ${types[el.kind]}. Karşılaştır.">${marker}<circle class="hit" cx="${px}" cy="${py}" r="8"/></a>`;
+      return `<a href="${viewURL('matris')}/${el.z}" data-z="${el.z}" aria-label="${el.name}, ${energyText(el)}, ${types[el.kind]}. Kaydı aç.">${marker}<circle class="hit" cx="${px}" cy="${py}" r="8"/></a>`;
     }).join('')}
   </svg>`;
 }
@@ -79,7 +80,7 @@ function chart(root) {
     readout.textContent = rows.length ? `Z = ${lower}–${upper} · ${rows.length} değer` : 'Bu aralık ve filtreler için enerji kaydı bulunamadı.';
     root.querySelector('#energy-values').innerHTML = rows.length ? `<div class="scroll-table" tabindex="0" role="region" aria-label="Grafik değerleri"><table>
       <thead><tr><th scope="col">Z</th><th scope="col">Element</th><th scope="col">Enerji</th><th scope="col">Belirsizlik (eV)</th><th scope="col">Veri türü</th></tr></thead>
-      <tbody>${rows.map((el) => `<tr><td>${el.z}</td><td><a href="${viewURL('karsilastir')}/${el.z}/${el.z === 82 ? 114 : 82}">${el.name}</a></td><td>${energyText(el)}</td><td>${el.uncertainty?.replace('.', ',') || '—'}</td><td>${pill(el.kind)}</td></tr>`).join('')}</tbody>
+      <tbody>${rows.map((el) => `<tr><td>${el.z}</td><td><a href="${viewURL('matris')}/${el.z}">${el.name}</a></td><td>${energyText(el)}</td><td>${el.uncertainty?.replace('.', ',') || '—'}</td><td>${pill(el.kind)}</td></tr>`).join('')}</tbody>
     </table></div>` : '';
   };
   const describe = (event) => {
@@ -128,24 +129,12 @@ function record(el) {
   </article>`;
 }
 
-function compare(root, a, b) {
-  const selector = (label, id, z) => `<label class="field">${label}<select id="${id}">${elements.map((el) =>
-    `<option value="${el.z}" ${el.z === z ? 'selected' : ''}>${el.z} · ${el.name} (${el.symbol})</option>`).join('')}</select></label>`;
-  root.innerHTML = `<h2>İki elementi karşılaştır</h2><div class="filters">
-    ${selector('Birinci element', 'compare-a', a)}${selector('İkinci element', 'compare-b', b)}
-  </div><div class="compare-grid">${record(elements[a - 1])}${record(elements[b - 1])}</div>
-  ${[a, b].includes(82) && [a, b].includes(114) ? '<p class="note">Pb ve Fl 14. grubu paylaşır. Pb’nin iyonlaşma enerjisi deneysel temellidir. Fl değeri relativistik teoriden gelir. <a href="#/ders/grup-benzerligi">Bu farkı yorumla</a>.</p>' : ''}`;
-  root.querySelector('.filters').addEventListener('change', () => {
-    location.hash = viewURL('karsilastir') + '/' + root.querySelector('#compare-a').value + '/' + root.querySelector('#compare-b').value;
-  });
-}
-
 function matrix(root, id) {
   const selected = validZ(id, 0);
   root.innerHTML = `<h2>Elektron dizilimi matrisi</h2>
     <p class="note">Z=119–172 aralığındaki 54 teorik kayıt başlangıçta gösterilir. Veri kümesi seçicisinden bilinen 118 elementi de açabilirsin.</p>
     ${selected ? `<div id="selected-record" class="table-detail">${record(elements[selected - 1])}
-      <a class="button lesson-link" href="${viewURL('karsilastir')}/${selected}/${selected === 82 ? 114 : 82}">Bu elementi karşılaştır</a></div>` : ''}
+      ${comparisonTargets.some(el => el.z === selected) ? `<a class="button lesson-link" href="${comparisonURL(selected)}">Bu elementi karşılaştır</a>` : ''}</div>` : ''}
     <div class="filters">
       <label class="field">Veri kümesi<select id="dataset"><option value="predicted">Z = 119–172</option><option value="known">Z = 1–118</option><option value="all">Tümü</option></select></label>
       <label class="field">Element ara<input type="search" id="element-search" placeholder="Örn. 121 veya Altın"></label>
@@ -207,7 +196,7 @@ export function mountData(main, type, id, other) {
     <div class="data-panel"></div></div>`;
   const root = main.querySelector('.data-panel');
   if (trend) return mountIonizationTrend(root, other);
-  if (active === 'karsilastir') compare(root, validZ(id, 82), validZ(other, 114));
+  if (active === 'karsilastir') mountPropertyComparison(root, id, other);
   else if (active === 'matris') matrix(root, id);
   else chart(root);
 }

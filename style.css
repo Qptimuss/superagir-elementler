@@ -103,7 +103,6 @@ details p { margin-top: 9px; }
 .refs li, .source-list li { margin-block: 6px; }
 .source-copy { margin-top: 18px; }
 .lesson-link { display: inline-flex; margin: 14px 0 0; }
-.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
 .filters, .subnav, .legend, .z-controls, .quick-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
 .field { display: grid; gap: 4px; font-size: .9rem; font-weight: 700; }
 .interactive:focus-visible { outline-offset: -4px; outline-color: var(--cyan); }
@@ -394,7 +393,6 @@ td a { display: inline-flex; min-height: 26px; align-items: center; }
 .pill.theory { color: #076061; background: #dbf3f1; }
 .pill.estimate { color: #824801; background: #fbebd1; }
 .pill.missing { color: var(--muted); background: #f0eef6; }
-.compare-grid h3 { font-size: 1.6rem; }
 dl { margin-bottom: 0; }
 dt { color: var(--muted); font-weight: 700; font-size: .84rem; margin-top: 12px; }
 dd { margin: 3px 0 0; overflow-wrap: anywhere; }
@@ -454,7 +452,7 @@ dd { margin: 3px 0 0; overflow-wrap: anywhere; }
   .hero p { font-size: 1rem; margin-top: 11px; }
   .hero .button { margin-top: 16px; }
   .chapter h3 { padding-top: 0; }
-  .chapter ol, .compare-grid { grid-template-columns: 1fr; }
+  .chapter ol { grid-template-columns: 1fr; }
   .lesson-card { min-height: 73px; }
   .page { padding-top: 22px; }
   .lesson-layout { gap: 15px; margin-top: 21px; }
@@ -471,3 +469,12 @@ dd { margin: 3px 0 0; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: no-preference) {
   .button, button, .lesson-card { transition: background-color .15s, border-color .15s; }
 }
+
+.property-target { max-width: 280px; margin-block: 18px; }
+.property-table { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; }
+.property-table table { min-width: 660px; }
+.property-table caption, #property-training caption { font-weight: 700; text-align: left; padding: 10px 13px; }
+.property-table th[scope="row"] { background: var(--white); }
+.property-table small { display: block; font-weight: 400; color: var(--muted); margin-top: 4px; }
+.property-missing { color: var(--muted); }
+.property-deviation { display: inline-block; padding: 3px 8px; border-radius: 6px; background: var(--violet); color: var(--purple); }

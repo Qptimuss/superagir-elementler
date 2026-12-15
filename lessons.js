@@ -146,6 +146,6 @@ export const lessons = [
     visual: ['Aynı grup, farklı kanıt', ['Pb · 6p²', 'Fl · 7p₁/₂² teorik yorumu', 'Deney · Altın yüzeyle etkileşim']],
     detail: 'Grup 14 için +2 ve +4 yükseltgenme basamakları tanıdıktır. Relativistik kararlılaşmanın hangi bağlanma durumunu destekleyeceği ilgili atom ve molekül hesabına bağlıdır.',
     question: ['Fl’nin altın yüzeye tutunması hangi iddiayı doğrudan sınar?', 'Ölçüm belirli bir yüzeyle etkileşimi sınar. Saf maddenin tüm fiziksel ve kimyasal özellikleri için başka kanıtlar gerekir.'],
-    refs: ['flerovium', 'flEnergy', 'review', 'nist'], link: ['#/veri/karsilastir/82/114', 'Pb ve Fl’yi karşılaştır'],
+    refs: ['flerovium', 'flEnergy', 'review', 'nist'], link: ['#/veri/grafik/sapma/114', 'Flerovyumun grup eğilimini incele'],
   },
 ];
