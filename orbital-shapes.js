@@ -1,3 +1,5 @@
+import { presentationMarkup, mountPresentation } from './presentation.js';
+
 // Real spherical harmonics on the unit sphere. Overall factors do not change the shapes.
 export const families = {
   s: [['s', () => 1]],
@@ -75,31 +77,39 @@ export function model(evaluate, degree, compact = false) {
 }
 
 export function shapesMarkup() {
-  return `<section class="shape-lab panel" aria-labelledby="shape-title">
-    <h2 id="shape-title">Orbital şekillerini keşfet</h2>
-    <p class="note">Orbital, bir elektronun nerede bulunabileceğini hesaplamak için kullanılan bir modeldir. Bir tür seç, sonra aynı türün farklı şekillerine bak. Örneğin pₓ, pᵧ ve p𝓏 aynı iki loblu şeklin farklı yönlere bakan üç örneğidir.</p>
-    <div class="filters">
-      <label class="field">Orbital türü<select id="shape-family">${Object.keys(families).map(key => `<option>${key}</option>`).join('')}</select></label>
-      <label class="field">Orbital biçimi<select id="shape-form"></select></label>
-      <label class="field">Gösterim<select id="shape-mode"><option value="surface">3B lob yüzeyi</option><option value="dots">3B nokta bulutu</option></select></label>
-      <label class="field">Bakış yönü<select id="shape-axis"><option value="free">Serbest</option><option value="x">x ekseninden</option><option value="y">y ekseninden</option><option value="z">z ekseninden</option></select></label>
+  return `<section class="shape-lab contraction" aria-labelledby="shape-title">
+    <header class="contraction-header">
+      <h2 id="shape-title">Orbital şekillerini keşfet</h2>
+      <div class="contraction-actions">${presentationMarkup('shape', 'Orbital paneli')}</div>
+    </header>
+    <div class="contraction-grid">
+      <figure class="shape-stage contraction-stage"><canvas id="shape-orbital" tabindex="0" aria-label="Döndürülebilir orbital modeli. Ok tuşlarıyla döndürebilirsin." aria-describedby="shape-description"></canvas></figure>
+      <div class="contraction-readout-frame" id="shape-readout"><aside class="contraction-readout">
+        <div class="filters">
+          <label class="field">Orbital türü<select id="shape-family">${Object.keys(families).map(key => `<option>${key}</option>`).join('')}</select></label>
+          <label class="field">Orbital biçimi<select id="shape-form"></select></label>
+          <label class="field">Gösterim<select id="shape-mode"><option value="surface">3B lob yüzeyi</option><option value="dots">3B nokta bulutu</option></select></label>
+          <label class="field">Bakış yönü<select id="shape-axis"><option value="free">Serbest</option><option value="x">x ekseninden</option><option value="y">y ekseninden</option><option value="z">z ekseninden</option></select></label>
+        </div>
+        <p class="note" id="shape-description" aria-live="polite"></p>
+      </aside></div>
     </div>
-    <figure class="shape-stage"><canvas id="shape-orbital" tabindex="0" aria-label="Döndürülebilir orbital modeli. Ok tuşlarıyla döndürebilirsin." aria-describedby="shape-description"></canvas></figure>
-    <div class="shape-controls">
+    <div class="contraction-controls-frame" id="shape-controls"><div><div class="shape-controls contraction-controls">
       <div class="quick-actions" aria-label="Modeli döndür">
         <button type="button" data-turn="left" aria-label="Sola döndür">←</button><button type="button" data-turn="right" aria-label="Sağa döndür">→</button>
         <button type="button" data-turn="up" aria-label="Yukarı döndür">↑</button><button type="button" data-turn="down" aria-label="Aşağı döndür">↓</button>
         <button type="button" id="shape-reset">Sıfırla</button>
       </div>
       <label class="field">Yakınlaştır<input type="range" id="shape-zoom" min="65" max="145" value="100"></label>
-    </div>
-    <p class="note" id="shape-description" aria-live="polite"></p>
-    <details><summary>Noktalar ve renkler neyi gösteriyor?</summary>
-      <p>Nokta bulutunda daha sık nokta bulunan bölgelerde elektronu bulma olasılığı daha yüksektir. Modeldeki noktalar tek tek elektronları göstermez.</p>
-      <p>Yüzey, dalga fonksiyonunun yöne göre nasıl değiştiğini gösterir. Dalga fonksiyonu, olasılığı hesaplamak için kullanılan matematiksel ifadedir. Turkuaz (+) ve mor (−) bu ifadenin işaretidir. İkisi de aynı negatif yüklü elektrona aittir. İfadenin sıfır olduğu yönlere düğüm denir.</p>
-      <p>Bu açısal modeller şekli öğretmek için çizildi. Lobların ölçüsü ve nokta bulutunun uzaklık ölçeği temsilidir. x, y ve z uzaydaki üç dik yönü gösterir. <a href="https://physchem.no/physchem_book/chapters-11-hydrogen.html">Orbital gösterimlerinin kaynağı</a></p>
-    </details>
-  </section>`;
+    </div></div></div>
+  </section>
+  <details class="panel shape-explanation">
+    <summary>Noktalar ve renkler neyi gösteriyor?</summary>
+    <p>Orbital, elektronun bulunabileceği bölgeleri tanımlayan bir modeldir. pₓ, pᵧ ve p𝓏, aynı iki loblu biçimin farklı eksenlere bakan örnekleridir.</p>
+    <p>Nokta bulutunda daha sık nokta bulunan bölgelerde elektronu bulma olasılığı daha yüksektir. Modeldeki noktalar tek tek elektronları göstermez.</p>
+    <p>Yüzey, dalga fonksiyonunun yöne göre nasıl değiştiğini gösterir. Dalga fonksiyonu, olasılığı hesaplamak için kullanılan matematiksel ifadedir. Turkuaz (+) ve mor (−) bu ifadenin işaretidir. İkisi de aynı negatif yüklü elektrona aittir. İfadenin sıfır olduğu yönlere düğüm denir.</p>
+    <p>Bu açısal modeller şekli öğretmek için çizildi. Lobların ölçüsü ve nokta bulutunun uzaklık ölçeği temsilidir. x, y ve z uzaydaki üç dik yönü gösterir. <a href="https://physchem.no/physchem_book/chapters-11-hydrogen.html">Orbital gösterimlerinin kaynağı</a></p>
+  </details>`;
 }
 
 export function mountShapes(root) {
@@ -123,7 +133,9 @@ export function mountShapes(root) {
     ctx.clearRect(0,0,w,h);
     const [label, evaluate] = families[family.value][Number(form.value)];
     const {faces, dots} = model(evaluate, Object.keys(families).indexOf(family.value));
-    const cx=w*.5, cy=h*.5, size=Math.min(w,h)*.27*Number(zoom.value)/100;
+    const full = document.fullscreenElement === root || root.classList.contains('contraction-expanded');
+    const cx = w * .5, cy = h * .5;
+    const size = Math.min(w, h) * (full ? .33 : .27) * Number(zoom.value) / 100;
     const rotate = ([x,y,z]) => {
       const newX = x*Math.cos(yaw)+z*Math.sin(yaw);
       const depth = -x*Math.sin(yaw)+z*Math.cos(yaw);
@@ -211,7 +223,8 @@ export function mountShapes(root) {
   });
   const observer = new ResizeObserver(schedule);
   observer.observe(canvas);
+  const cleanPresentation = mountPresentation(root, schedule);
   populate();
   if (!ctx) description.textContent += ' Bu tarayıcı 3B çizimi açamadı.';
-  return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  return () => { cleanPresentation(); observer.disconnect(); cancelAnimationFrame(frame); };
 }

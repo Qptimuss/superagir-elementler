@@ -1,9 +1,4 @@
 const activities = {
-  'dolayli-etki': [
-    ['Çekirdeğin çekimini gör', 'Pozitif çekirdek, gösterilen dış elektronu kendine çeker. Ok çekimin yönünü ve şemadaki göreli gücünü gösteriyor.'],
-    ['İç elektronları ekle', 'İç elektronların itmesi çekirdeğe doğru olan net çekimi azaltır. Dış elektronun hissettiği çekimin bu şekilde azalmasına perdeleme denir.'],
-    ['İç bulutu büz', 'İç dağılım çekirdeğe yaklaşınca negatif yükün daha büyük kısmı dış elektronun bulunduğu bölgenin iç tarafında kalabilir. Çekim biraz daha zayıflarsa bazı d ve f orbitalleri daha dışa yayılabilir.'],
-  ],
   'relativistik-etkiler': [
     ['Tek p düzeyiyle başla', 'Spin-yörünge etkisini hesaba katmadan p alt kabuğu tek çizgiyle gösterilir. Dikey eksende yukarı çıktıkça enerji artar.'],
     ['Spin-yörünge etkisini ekle', 'Spin ile orbitalin açısal momentumu birleştiğinde iki enerji düzeyi ortaya çıkar. p₁/₂ en fazla iki, p₃/₂ en fazla dört elektron alır.'],
@@ -23,16 +18,7 @@ const activities = {
 
 function drawing(id, step) {
   let content;
-  if (id === 'dolayli-etki') {
-    const x = step === 2 ? 289 : 252;
-    content = `
-      ${step ? `<circle cx="88" cy="86" r="${step === 2 ? 31 : 47}" fill="#d6ccf5" stroke="#7253b9" stroke-dasharray="4 3"/><text x="88" y="28" text-anchor="middle">İç elektron bulutu</text>` : ''}
-      <circle cx="88" cy="86" r="16" fill="#5233b5"/><text x="88" y="91" text-anchor="middle" style="fill:#fff">+</text>
-      <text x="88" y="151" text-anchor="middle">Çekirdek</text>
-      <path d="M${x - 23} 86H${step === 0 ? 122 : step === 1 ? 165 : 222}" stroke="#6b46af" stroke-width="${5-step}" marker-end="url(#step-arrow)"/>
-      <circle cx="${x}" cy="86" r="13" fill="#087779"/><text x="${x}" y="91" text-anchor="middle" style="fill:#fff">−</text>
-      <text x="${x}" y="151" text-anchor="middle">Dış elektron</text>`;
-  } else if (id === 'relativistik-etkiler') {
+  if (id === 'relativistik-etkiler') {
     const gap = step === 1 ? 20 : 45;
     content = `<path d="M43 151V24" stroke="#62548a" marker-end="url(#step-arrow)"/>
       <text x="13" y="110" transform="rotate(-90 13 110)">Enerji</text>

@@ -61,7 +61,7 @@ export const lessons = [
     ],
     detail: 'Dirac dalga fonksiyonunda büyük ve küçük bileşenler bulunur. p₁/₂ durumunun küçük bileşeni s benzeri açısal davranış gösterir. Laboratuvardaki şekiller bu mekanizmayı nitel olarak temsil eder.',
     question: ['Olasılık eğrisinin tepe noktası sola kayarsa ne anlam çıkarırsın?', 'En olası uzaklık azalır. Elektronun radyal olasılık dağılımı daha iç bölgeye kaymıştır.'],
-    refs: ['relativity', 'review'], link: ['#/laboratuvar/s', 'Radyal eğrileri karşılaştır'],
+    refs: ['relativity', 'review'], link: ['#/laboratuvar/s/radyal', 'Radyal eğrileri karşılaştır'],
   },
   {
     id: 'dolayli-etki', chapter: 0, title: 'Dolaylı etki ve perdeleme', icon: 'out',
@@ -70,7 +70,6 @@ export const lessons = [
       ['Perdeleme nasıl çalışır?', 'İç elektronlar ile dış elektronlar birbirini iter. Bu yüzden dış elektron, çekirdeğin tam pozitif yükünün etkisini hissetmez. İç elektron dağılımı çekirdeğe doğru büzüldüğünde dış bölgelerdeki perdeleme artabilir.'],
       ['d ve f neden genişleyebilir?', 'Etkin çekirdek çekimi azaldığında bazı d ve f orbitalleri daha geniş bir alana yayılır ve daha zayıf bağlanabilir. Bu dolaylı katkının büyüklüğü atoma, orbitale ve diğer relativistik katkılara bağlıdır.'],
     ],
-    visual: ['İç elektronların perdelemesi'],
     detail: 'Çok elektronlu sistemlerde dolaylı katkıyı görmek için relativistik ve relativistik olmayan hesapları aynı atom ve aynı yöntem koşullarında karşılaştırmak gerekir.',
     question: ['İç orbital büzülürken dış orbital nasıl genişleyebilir?', 'İç elektronların dağılımı ve dış elektronun hissettiği etkin çekim birlikte değişir.'],
     refs: ['relativity'], link: ['#/laboratuvar/d', 'Genişlemeyi 3B incele'],

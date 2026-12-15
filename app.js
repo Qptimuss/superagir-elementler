@@ -1,10 +1,10 @@
-import { chapters, lessons, sources, startingPoints } from './lessons.js';
-import { mountLab, mountPlate, orbitals } from './orbitals.js';
+import { chapters, lessons, sources, startingPoints } from './lessons.js?v=9';
+import { mountRadialComparison, radialComparisonMarkup } from './orbitals.js?v=9';
 import { mountData } from './data-view.js';
-import { mountShapes, shapesMarkup } from './orbital-shapes.js';
+import { mountShapes, shapesMarkup } from './orbital-shapes.js?v=9';
 import { mountAtom } from './atom-view.js';
-import { lessonActivity, mountActivity } from './lesson-labs.js';
-import { contractionMarkup, mountContraction } from './contraction-view.js?v=8';
+import { lessonActivity, mountActivity } from './lesson-labs.js?v=9';
+import { contractionMarkup, mountContraction } from './contraction-view.js?v=9';
 
 const main = document.querySelector('main');
 const order = (i) => String(i + 1).padStart(2, '0');
@@ -31,10 +31,16 @@ function home() {
       <div><h1>Süperağır<br>elementler</h1>
       <p>Çekirdek yükü büyüdükçe elektronlar nasıl davranır? Periyodik tablonun ötesini dersler, orbital modelleri ve atom verileriyle keşfet.</p>
       <a class="button primary" href="${lessonURL(0)}">Derse başla <span aria-hidden="true">→</span></a></div>
-      <a class="hero-graphic" href="#/ders/dogrudan-etki">
-        <div class="plates"><canvas id="hero-orbital" role="img" aria-label="Aynı ölçekte iki s orbital bulutu. Sağdaki relativistik temsil daha dar.">Büzülme örneğinde orbital dağılımı çekirdeğe yaklaşır.</canvas></div>
-        <div class="plate-foot"><strong>s orbitali · Temsili karşılaştırma</strong><span>Büzülmeyi incele <span aria-hidden="true">↗</span></span></div>
-      </a>
+      <div class="hero-simulations">
+        <a class="hero-graphic" href="#/ders/dogrudan-etki">
+          <img src="./assets/buzulme.webp" width="640" height="371" alt="">
+          <span>Büzülmeyi incele <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="hero-graphic" href="#/ders/dolayli-etki">
+          <img src="./assets/perdeleme.webp" width="640" height="371" alt="">
+          <span>Perdelemeyi incele <span aria-hidden="true">↗</span></span>
+        </a>
+      </div>
     </section>
     <section class="topics" aria-labelledby="topics-title">
       <div class="topics-heading"><h2 id="topics-title">Konular</h2><span>10 ders</span></div>
@@ -44,7 +50,6 @@ function home() {
         </a></li>`).join('')}</ol></section>`).join('')}
     </section>
   </div>`;
-  return mountPlate(main.querySelector('#hero-orbital'), 's');
 }
 
 const diagrams = {
@@ -63,10 +68,8 @@ function lessonPage(index) {
   const contraction = l.id === 'dogrudan-etki';
   const shielding = l.id === 'dolayli-etki';
   const activity = lessonActivity(l.id);
-  const content = contraction ? '' : activity || (l.orbital
-    ? `<div class="plates"><canvas id="lesson-plate" role="img" aria-label="Orbitalin relativistik ve relativistik olmayan temsilleri"></canvas></div>
-       <div class="figure-labels"><span>Relativistik olmayan</span><span>Relativistik</span></div>`
-    : diagrams[l.diagram] || `<ol class="figure-steps">${l.visual[1].map((label) => `<li>${label}</li>`).join('')}</ol>`);
+  const content = activity || diagrams[l.diagram] || (l.visual?.[1]
+    ? `<ol class="figure-steps">${l.visual[1].map(label => `<li>${label}</li>`).join('')}</ol>` : '');
   main.innerHTML = `<article class="page container">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Ders ${index + 1} / ${lessons.length}</span></div>
     <header class="page-head"><h1>${l.title}</h1><p>${l.intro}</p></header>
@@ -87,51 +90,36 @@ function lessonPage(index) {
   </article>`;
   if (activity) mountActivity(main, l.id);
   if (contraction || shielding) return mountContraction(main.querySelector('.contraction'), shielding);
-  if (l.orbital && !activity) return mountPlate(main.querySelector('#lesson-plate'), l.orbital);
 }
 
-function labPage(type) {
+function labPage(type, section) {
+  const shielding = ['perdeleme', 'd', 'f'].includes(type);
+  const contraction = ['buzulme', 's', 'p12', 'p32'].includes(type);
+  const shapes = !shielding && !contraction;
+  const selected = shapes ? 'sekiller' : shielding ? 'perdeleme' : 'buzulme';
+  const radial = section === 'radyal' || type === 'p32';
+  const radialType = type === 'perdeleme' ? 'd' : type;
   main.innerHTML = `<div class="container page">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Orbital Laboratuvarı</span></div>
-    <header class="page-head"><h1>Orbital Laboratuvarı</h1><p>Önce orbitallerin şekillerine bak, sonra güçlü çekirdek çekiminin dağılımı nasıl değiştirebildiğini incele.</p></header>
-    <button type="button" class="lesson-link" id="jump-compare">Büzülme ve genişlemeyi karşılaştır ↓</button>
-    <a class="button lesson-link" href="#/atom">Orbitalleri bir atomda gör →</a>
-    ${shapesMarkup()}
-    <section class="relativity-lab" aria-labelledby="relativity-title">
-    <h2 id="relativity-title" tabindex="-1">Büzülme ve genişleme</h2>
-    <p class="note">İki çizim aynı ölçeği kullanır. Soldaki, görelilik hesaba katılmadığında kullanılan temsildir. Sağdaki, görelilik dahil edildiğinde dağılımın nasıl değişebileceğini gösterir. Buradaki p₁/₂ ve p₃/₂ adları enerji düzeylerini ayırır. Yukarıdaki pₓ, pᵧ ve p𝓏 adları ise şeklin uzaydaki yönünü belirtir.</p>
-    <div class="lab-toolbar">
-      <label class="field">Orbital<select id="orbital-type">${Object.entries(orbitals).map(([key, [label]]) => `<option value="${key}" ${key === type ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
-      <label class="field">Görünüm<select id="view-mode"><option value="3d">3B bulut ve eğri</option><option value="2d">Yalnızca 2B eğri</option></select></label>
-      <button id="play" class="primary" type="button">Geçişi oynat</button><button id="reset-orbital" type="button">Görünümü sıfırla</button>
-    </div>
-    <div class="lab-cards">
-      ${['Relativistik olmayan', 'Relativistik'].map((label) => `<figure><canvas tabindex="0" class="interactive" aria-label="${label} olasılık bulutu. Ok tuşları döndürür." aria-describedby="lab-instructions">2B olasılık eğrisine geçerek karşılaştır.</canvas><figcaption>${label}</figcaption></figure>`).join('')}
-    </div>
-    <p id="lab-instructions" class="note">Bulutu sürükle veya ok tuşlarıyla döndür. Her iki model birlikte hareket eder.</p>
-    <div class="lab-toolbar">
-      <label class="field grow">Geçiş<input id="orbital-progress" type="range" min="0" max="100" value="100"></label>
-      <label class="field grow">Yakınlaştırma<input id="zoom" type="range" min="55" max="160" value="100"></label>
-    </div>
-    <section class="panel radial"><h3>Çekirdekten uzaklığa göre olasılık</h3>
-      <p class="note">Yatay eksende sağa doğru gittikçe çekirdekten uzaklaşırsın. Eğrinin tepesi, elektronun en çok hangi uzaklık civarında bulunabileceğini gösterir. Tepe sola kayarsa dağılım çekirdeğe yaklaşır.</p>
-      <div class="legend"><span><i class="swatch"></i> Relativistik olmayan</span><span><i class="swatch theory"></i> Relativistik · kesik çizgi</span></div>
-      <div id="radial-chart"></div><p id="orbital-explanation" class="note"></p>
-      <p class="note">Eğri ve bulut öğretim amaçlı temsillerdir. Ölçek değişimi örnek amaçlıdır. Noktalar elektron bulma olasılığını gösterir.</p>
-    </section></section>
-    <div class="quick-actions lesson-link"><a class="button" href="#/ders/${['d', 'f'].includes(type) ? 'dolayli-etki' : 'dogrudan-etki'}">İlgili derse git</a>
-      <a class="button" href="#/veri/karsilastir/82/114">Pb ve Fl verilerini karşılaştır →</a></div>
+    <header class="page-head"><h1>Orbital Laboratuvarı</h1><p>Orbital biçimlerini keşfet, büzülmeyi ve perdelemeyi üç boyutlu modellerle incele.</p></header>
+    <nav class="tabs" aria-label="Laboratuvar bölümleri">
+      ${[['sekiller','Orbital şekilleri'], ['buzulme','Büzülme'], ['perdeleme','Perdeleme']].map(([key, label]) =>
+        `<a href="#/laboratuvar${key === 'sekiller' ? '' : '/' + key}" ${key === selected ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
+    </nav>
+    ${shapes ? shapesMarkup() : contractionMarkup(shielding) + radialComparisonMarkup(radialType, radial)}
+    <a class="button lesson-link" href="${shapes ? '#/atom' : shielding ? '#/ders/dolayli-etki' : '#/ders/dogrudan-etki'}">
+      ${shapes ? 'Orbitalleri bir atomda gör' : 'İlgili derse git'} <span aria-hidden="true">→</span>
+    </a>
   </div>`;
-  main.querySelector('#jump-compare').addEventListener('click', () => {
-    const heading = main.querySelector('#relativity-title');
-    heading.focus();
-    heading.scrollIntoView();
-  });
-  main.querySelector('#orbital-type').addEventListener('change', (e) => { location.hash = '#/laboratuvar/' + e.target.value; });
-  const cleanShapes = mountShapes(main);
-  const cleanLab = mountLab(main, type);
-  if (location.hash.split('/')[2]) requestAnimationFrame(() => main.querySelector('#relativity-title')?.scrollIntoView());
-  return () => { cleanLab(); cleanShapes(); };
+  const scene = main.querySelector('.contraction');
+  if (shapes) return mountShapes(scene);
+  mountRadialComparison(main);
+  if (radial) {
+    const chart = main.querySelector('#radial-comparison');
+    requestAnimationFrame(() => chart.scrollIntoView());
+  }
+  const initialLayer = shielding ? (type === 'f' ? 'f' : 'd') : (type === 'p12' || type === 'p32' ? '2p12' : '1s');
+  return mountContraction(scene, shielding, initialLayer);
 }
 
 function sourcePage() {
@@ -167,7 +155,7 @@ function render() {
   });
   if (!page) cleanup = home();
   else if (page === 'ders' && index >= 0) cleanup = lessonPage(index);
-  else if (page === 'laboratuvar') cleanup = labPage(Object.hasOwn(orbitals, arg) ? arg : 's');
+  else if (page === 'laboratuvar') cleanup = labPage(arg, id);
   else if (page === 'atom') {
     atomView = mountAtom(main);
     atomView.select(arg);
@@ -178,7 +166,7 @@ function render() {
   else main.innerHTML = '<div class="container not-found"><h1>Sayfa bulunamadı</h1><a href="#/">Konulara dön</a></div>';
   document.title = main.querySelector('h1').textContent + ' · Orbital Atlas';
   if (!first) {
-    const replacement = ['orbital-type', 'compare-a', 'compare-b'].includes(activeField) && document.getElementById(activeField);
+    const replacement = ['compare-a', 'compare-b'].includes(activeField) && document.getElementById(activeField);
     if (replacement) replacement.focus({ preventScroll: true });
     else {
       window.scrollTo(0, 0);

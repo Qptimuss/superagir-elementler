@@ -1,3 +1,5 @@
+import { presentationMarkup, mountPresentation } from './presentation.js';
+
 const startCharge = 54;
 const endCharge = 118;
 const fineStructure = 1 / 137.035999;
@@ -37,20 +39,7 @@ export function contractionMarkup(shielding = false) {
           ${Object.entries(orbitals).map(([key, model], index) =>
             `<button type="button" data-orbital="${key}" aria-pressed="${index === 0}">${model.label}</button>`).join('')}
         </div>
-        <div class="contraction-presentation-tools" hidden>
-          <button type="button" data-panel-toggle="readout" aria-controls="contraction-readout" aria-expanded="true">Hız paneli</button>
-          <button type="button" data-panel-toggle="controls" aria-controls="contraction-controls" aria-expanded="true">Alt kontroller</button>
-          <details class="contraction-panel-sizes">
-            <summary>Boyutlar</summary>
-            <div>
-              <label for="contraction-readout-width">Hız paneli genişliği</label>
-              <input id="contraction-readout-width" data-panel-size="readout" type="range" min="152" max="300" value="184">
-              <label for="contraction-controls-height">Alt panel yüksekliği</label>
-              <input id="contraction-controls-height" data-panel-size="controls" type="range" min="60" max="150" value="60">
-            </div>
-          </details>
-        </div>
-        <button type="button" data-contraction-fullscreen aria-pressed="false">Tam ekran</button>
+        ${presentationMarkup('contraction', shielding ? 'Boyut paneli' : 'Hız paneli')}
       </div>
     </header>
     <div class="contraction-grid">
@@ -98,7 +87,7 @@ export function contractionMarkup(shielding = false) {
   </section>`;
 }
 
-export function mountContraction(root, shielding = false) {
+export function mountContraction(root, shielding = false, initialLayer = shielding ? 'd' : '1s') {
   const orbitals = shielding ? shieldingModels : models;
   let canvas = root.querySelector('canvas');
   const slider = root.querySelector('#contraction-progress');
@@ -108,9 +97,6 @@ export function mountContraction(root, shielding = false) {
   const speedValue = root.querySelector('.contraction-value');
   const speedMeter = root.querySelector('.contraction-meter span');
   const play = root.querySelector('[data-contraction-play]');
-  const fullscreen = root.querySelector('[data-contraction-fullscreen]');
-  const presentationTools = root.querySelector('.contraction-presentation-tools');
-  const panelToggles = [...presentationTools.querySelectorAll('[data-panel-toggle]')];
   const vibrationButton = root.querySelector('[data-vibration]');
   const choices = [...root.querySelectorAll('[data-orbital]')];
   const views = [...root.querySelectorAll('[data-mode]')];
@@ -122,7 +108,7 @@ export function mountContraction(root, shielding = false) {
   const defaultYaw = -0.43;
   const defaultPitch = 0.17;
   const duration = 2600;
-  let layer = shielding ? 'd' : '1s', mode = 'combined', progress = 0, phase = 0;
+  let layer = initialLayer, mode = 'combined', progress = 0, phase = 0;
   let yaw = defaultYaw, pitch = defaultPitch;
   let scene, createScene, frame = 0, lastTime, pointer;
   let playing = false, vibrating = false;
@@ -262,54 +248,6 @@ export function mountContraction(root, shielding = false) {
       new Option('Alt kabuğun toplamı', 'filled'));
   }
 
-  function updateFullscreen() {
-    const active = document.fullscreenElement === root || root.classList.contains('contraction-expanded');
-    fullscreen.setAttribute('aria-pressed', String(active));
-    fullscreen.textContent = active ? 'Tam ekrandan çık' : 'Tam ekran';
-    presentationTools.hidden = !active;
-    if (!active) presentationTools.querySelector('details').open = false;
-    for (const toggle of panelToggles) {
-      const closed = root.classList.contains('contraction-hide-' + toggle.dataset.panelToggle);
-      toggle.setAttribute('aria-expanded', String(!closed));
-      root.querySelector('#' + toggle.getAttribute('aria-controls')).inert = active && closed;
-    }
-    queueDraw();
-  }
-
-  presentationTools.addEventListener('click', event => {
-    const toggle = event.target.closest('[data-panel-toggle]');
-    if (!toggle) return;
-    root.classList.toggle('contraction-hide-' + toggle.dataset.panelToggle);
-    updateFullscreen();
-  }, options);
-  presentationTools.addEventListener('input', event => {
-    const size = event.target.dataset.panelSize;
-    if (size) root.style.setProperty('--contraction-' + size + '-size', event.target.valueAsNumber + 'px');
-  }, options);
-
-  fullscreen.addEventListener('click', async () => {
-    if (document.fullscreenElement === root) {
-      await document.exitFullscreen();
-    } else if (root.classList.contains('contraction-expanded')) {
-      root.classList.remove('contraction-expanded');
-    } else {
-      try {
-        await root.requestFullscreen();
-      } catch {
-        if (root.isConnected) root.classList.add('contraction-expanded');
-      }
-    }
-    updateFullscreen();
-  }, options);
-  document.addEventListener('fullscreenchange', updateFullscreen, options);
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && root.classList.contains('contraction-expanded')) {
-      root.classList.remove('contraction-expanded');
-      updateFullscreen();
-      fullscreen.focus({ preventScroll: true });
-    }
-  }, options);
-
   choices.forEach(choice => choice.addEventListener('click', () => {
     if (layer === choice.dataset.orbital) return;
     layer = choice.dataset.orbital;
@@ -408,6 +346,7 @@ export function mountContraction(root, shielding = false) {
     }, options);
   }
 
+  const cleanPresentation = mountPresentation(root, queueDraw);
   updateModel();
   updateReading();
   setAvailable(false, '3B sahne yükleniyor…');
@@ -423,6 +362,7 @@ export function mountContraction(root, shielding = false) {
 
   return () => {
     listeners.abort();
+    cleanPresentation();
     resize.disconnect();
     cancelAnimationFrame(frame);
     scene?.destroy();
