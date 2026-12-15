@@ -79,7 +79,7 @@ export function mountPropertyComparison(root, ...requested) {
     ${el.z} · ${el.z <= 118 ? `${el.symbol} · ${el.name}` : el.name}</option>`).join('');
   root.innerHTML = `<section class="property-comparison" aria-labelledby="property-comparison-heading">
     <h2 id="property-comparison-heading">Süperağır elementleri karşılaştır</h2>
-    <p class="note">Z = 104–122 için grup eğilimlerinden hesaplanan tahminleri yayımlanmış değerlerle karşılaştır.</p>
+    <p class="note">Atom numarası 104 ve üzerindeki elementler yaygın olarak süperağır element sayılır. 104–118 arasındakiler sentezlendi. 119–122 için henüz doğrulanmış bir sentez yok.</p>
     <label class="field property-target">Süperağır element<select id="comparison-element">
       <optgroup label="Sentezlenmiş elementler">${options(comparisonTargets.filter(el => el.z <= 118))}</optgroup>
       <optgroup label="Öngörülen elementler">${options(comparisonTargets.filter(el => el.z > 118))}</optgroup>
