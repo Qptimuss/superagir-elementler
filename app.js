@@ -1,6 +1,6 @@
 import { chapters, lessons, sources, startingPoints } from './lessons.js?v=18';
 import { mountRadialComparison, radialComparisonMarkup } from './orbitals.js?v=9';
-import { mountData } from './data-view.js?v=18';
+import { mountData } from './data-view.js?v=19';
 import { mountShapes, shapesMarkup } from './orbital-shapes.js?v=9';
 import { lessonActivity, mountActivity } from './lesson-labs.js?v=9';
 import { contractionMarkup, mountContraction } from './contraction-view.js?v=9';

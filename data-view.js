@@ -1,6 +1,6 @@
 import { elements, types } from './elements.js';
 import { sources } from './lessons.js?v=18';
-import { comparisonTargets, comparisonURL, mountPropertyComparison } from './property-comparison.js?v=18';
+import { comparisonTargets, comparisonURL, element121ReviewEnergy, mountPropertyComparison } from './property-comparison.js?v=19';
 import { mountIonizationTrend, trendURL } from './ionization-trend.js?v=18';
 
 const tabs = [
@@ -123,7 +123,7 @@ function record(el) {
     ${el.alternative ? `<dt>İkinci model · nötr</dt><dd>${el.alternative} · ${source('pyykko')}</dd>` : ''}
     <dt>Birinci iyonlaşma enerjisi</dt><dd>${energyText(el)} ${el.uncertainty ? ' ± ' + el.uncertainty.replace('.', ',') + ' eV' : ''}
       ${el.energy ? `<br>${pill(el.kind)} ${source(el.energySource)}${el.reference ? ' · ' + el.reference : ''}` : ''}
-      ${el.z === 121 ? `<br>Başka bir hesap seçkisi: 4,447 eV · ${source('smits')}` : ''}</dd>
+      ${el.z === 121 ? `<br>Başka bir hesap seçkisi: ${element121ReviewEnergy.toLocaleString('tr-TR')} eV · ${source('smits')}` : ''}</dd>
     ${el.z > 118 ? `<dt>İyon örnekleri · kısa gösterim</dt><dd>
       ${el.ions.length ? el.ions.map(([q, config]) => `+ ${q} yük: ${config}`).join('<br>') + '<br>' + source('pyykko') : 'Kaynakta seçili iyon dizilimi yok'}${el.z <= 164 ? '<p class="note">Pyykkö bu bölgedeki blok yerleşiminde iyon hesaplarını da kullanır.</p>' : ''}</dd>` : ''}</dl>
   </article>`;

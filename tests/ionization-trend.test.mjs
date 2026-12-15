@@ -3,22 +3,49 @@ import test from 'node:test';
 import { fitIonizationTrend } from '../ionization-trend.js';
 import { comparisonTargets, propertyComparisons, relativeDeviation } from '../property-comparison.js';
 
-test('property deviation divides by the published relativistic value', () => {
+test('property deviation divides by the published value', () => {
   assert.equal(relativeDeviation(300, 240), 0.25);
   assert.equal(relativeDeviation(180, 240), -0.25);
   assert.equal(relativeDeviation(300, null), null);
   assert.equal(relativeDeviation(300, 0), null);
 });
 
-test('element 121 uses known group analogues and only calculates sourced deviations', () => {
-  assert.ok(comparisonTargets.every(el => el.z > 118 && el.energySource === 'pyykko'));
+test('element 121 compares both published energies against the same known group analogues', () => {
   const element = comparisonTargets.find(el => el.z === 121);
   const [ionization, ...otherProperties] = propertyComparisons(element);
   assert.deepEqual(ionization.rows.map(el => el.symbol), ['Sc', 'Y', 'La', 'Ac']);
   assert.equal(ionization.prediction.toFixed(2), '5.30');
-  assert.equal(ionization.published, 3.07);
-  assert.equal((ionization.deviation * 100).toFixed(1), '72.6');
-  assert.ok(otherProperties.every(property => property.prediction > 0 && property.deviation === null));
+  assert.deepEqual(ionization.records.map(record => record.value), [3.07, 4.447]);
+  assert.deepEqual(ionization.records.map(record => (record.deviation * 100).toFixed(1)), ['72.6', '19.2']);
+  assert.ok(otherProperties.every(property => property.prediction > 0 && !property.records.length));
+});
+
+test('known superheavy elements compare against earlier periods and use published covalent radii', () => {
+  assert.deepEqual(comparisonTargets.map(el => el.z), Array.from({ length: 19 }, (_, i) => 104 + i));
+  const flerovium = comparisonTargets.find(el => el.z === 114);
+  const [ionization, radius, electronegativity] = propertyComparisons(flerovium);
+  assert.deepEqual(radius.rows.map(el => el.symbol), ['C', 'Si', 'Ge', 'Sn', 'Pb']);
+  assert.equal(radius.prediction.toFixed(2), '142.38');
+  assert.equal(radius.records[0].value, 143);
+  assert.equal((radius.records[0].deviation * 100).toFixed(1), '-0.4');
+  assert.equal(ionization.records[0].value, 8.65);
+  assert.ok(electronegativity.prediction > 0);
+  assert.equal(electronegativity.records.length, 0);
+});
+
+test('published values remain visible when there are too few comparable references', () => {
+  const oganesson = comparisonTargets.find(el => el.z === 118);
+  const affinity = propertyComparisons(oganesson)[3];
+  assert.deepEqual(affinity.rows, []);
+  assert.equal(affinity.prediction, null);
+  assert.equal(affinity.records[0].value.toFixed(3), '0.056');
+  assert.equal(affinity.records[0].deviation, null);
+
+  const element122 = comparisonTargets.find(el => el.z === 122);
+  const [ionization] = propertyComparisons(element122);
+  assert.equal(ionization.prediction, null);
+  assert.equal(ionization.records[0].value, 5.651);
+  assert.equal(ionization.records[0].deviation, null);
 });
 
 test('period 8 predictions use only experimental reference elements in the selected group', () => {

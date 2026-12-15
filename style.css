@@ -470,11 +470,11 @@ dd { margin: 3px 0 0; overflow-wrap: anywhere; }
   .button, button, .lesson-card { transition: background-color .15s, border-color .15s; }
 }
 
-.property-target { max-width: 280px; margin-block: 18px; }
+.property-target { max-width: 340px; margin-block: 18px; }
 .property-table { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; }
 .property-table table { min-width: 660px; }
 .property-table caption, #property-training caption { font-weight: 700; text-align: left; padding: 10px 13px; }
-.property-table th[scope="row"] { background: var(--white); }
+.property-table tbody th { background: var(--white); }
 .property-table small { display: block; font-weight: 400; color: var(--muted); margin-top: 4px; }
 .property-missing { color: var(--muted); }
 .property-deviation { display: inline-block; padding: 3px 8px; border-radius: 6px; background: var(--violet); color: var(--purple); }
