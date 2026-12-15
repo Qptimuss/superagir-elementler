@@ -1,6 +1,6 @@
 import { elements, types } from './elements.js';
 import { sources } from './lessons.js?v=18';
-import { comparisonTargets, comparisonURL, element121ReviewEnergy, mountPropertyComparison } from './property-comparison.js?v=19';
+import { comparisonTargets, comparisonURL, element121ReviewEnergy, mountPropertyComparison } from './property-comparison.js?v=20';
 import { mountIonizationTrend, trendURL } from './ionization-trend.js?v=18';
 
 const tabs = [

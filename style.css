@@ -470,11 +470,37 @@ dd { margin: 3px 0 0; overflow-wrap: anywhere; }
   .button, button, .lesson-card { transition: background-color .15s, border-color .15s; }
 }
 
-.property-target { max-width: 340px; margin-block: 18px; }
-.property-table { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; }
-.property-table table { min-width: 660px; }
-.property-table caption, #property-training caption { font-weight: 700; text-align: left; padding: 10px 13px; }
-.property-table tbody th { background: var(--white); }
-.property-table small { display: block; font-weight: 400; color: var(--muted); margin-top: 4px; }
-.property-missing { color: var(--muted); }
-.property-deviation { display: inline-block; padding: 3px 8px; border-radius: 6px; background: var(--violet); color: var(--purple); }
+.property-target { max-width: 360px; margin-block: 20px; font-size: 1rem; }
+.property-target select { min-height: 48px; width: 100%; }
+.property-table { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
+.property-table table { font-size: 1.1rem; line-height: 1.4; }
+.property-table caption { padding: 15px 20px; text-align: left; background: var(--night); color: var(--white); }
+.property-table caption strong { display: block; font: 700 1.6rem/1.1 "Barlow", "DM Sans", sans-serif; }
+.property-table caption span { display: block; margin-top: 5px; color: var(--violet); font-size: .94rem; }
+.property-table th, .property-table td { padding: 14px 20px; border-bottom: 0; white-space: normal; }
+.property-table thead th { background: var(--violet); font-size: .94rem; }
+.property-table tbody + tbody { border-top: 1px solid var(--line); }
+.property-table tbody:nth-of-type(even) { background: var(--paper); }
+.property-table tbody th { width: 36%; background: transparent; }
+.property-table td { font-variant-numeric: tabular-nums; }
+.property-table small { display: block; margin-top: 3px; color: var(--muted); font-size: .875rem; font-weight: 400; }
+.property-published { font-weight: 700; }
+.property-label { display: none; }
+.property-deviation { display: inline-block; padding: 4px 9px; border-radius: 7px; background: var(--violet); color: var(--purple); white-space: nowrap; }
+.property-method summary { padding-block: 10px; }
+#property-training caption { font-weight: 700; text-align: left; padding: 10px 13px; }
+#property-sources { margin-top: 18px; }
+
+@media (max-width: 620px) {
+  .property-table table, .property-table caption, .property-table tbody { display: block; }
+  .property-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .property-table tbody { padding: 14px; }
+  .property-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .property-table th, .property-table td { padding: 0; }
+  .property-table tbody th { grid-column: 1 / -1; width: auto; margin-bottom: 3px; }
+  .property-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: .8125rem; font-weight: 700; }
+  .property-table tr + tr { margin-top: 8px; }
+  .property-table tr + tr .property-published { grid-column: 2; }
+  .property-table tr + tr .property-label { display: none; }
+  .property-deviation { padding: 3px 6px; }
+}
