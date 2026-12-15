@@ -1,10 +1,11 @@
-import { chapters, lessons, sources, startingPoints } from './lessons.js?v=9';
+import { chapters, lessons, sources, startingPoints } from './lessons.js?v=18';
 import { mountRadialComparison, radialComparisonMarkup } from './orbitals.js?v=9';
-import { mountData } from './data-view.js';
+import { mountData } from './data-view.js?v=18';
 import { mountShapes, shapesMarkup } from './orbital-shapes.js?v=9';
-import { mountAtom } from './atom-view.js';
 import { lessonActivity, mountActivity } from './lesson-labs.js?v=9';
 import { contractionMarkup, mountContraction } from './contraction-view.js?v=9';
+import { mountPeriodicTables, periodicURL } from './periodic-tables.js?v=16';
+import { energyMarkup, mountEnergy } from './orbital-energy.js?v=17';
 
 const main = document.querySelector('main');
 const order = (i) => String(i + 1).padStart(2, '0');
@@ -82,6 +83,7 @@ function lessonPage(index) {
     </div><aside>
       ${content ? `<figure class="lesson-figure">${content}<figcaption>${l.visual[0]}</figcaption></figure>` : ''}
       ${l.link ? `<a class="button lesson-link" href="${l.link[0]}">${l.link[1]} <span aria-hidden="true">→</span></a>` : ''}
+      ${l.id === 'grup-benzerligi' ? '<a class="button lesson-link" href="#/laboratuvar/enerji">Orbital enerji diyagramını aç →</a>' : ''}
     </aside></div>
     <nav class="lesson-actions" aria-label="Dersler arasında geçiş">
       <a class="button" href="${index ? lessonURL(index - 1) : '#/'}">← ${index ? 'Önceki ders' : 'Tüm konular'}</a>
@@ -95,22 +97,24 @@ function lessonPage(index) {
 function labPage(type, section) {
   const shielding = ['perdeleme', 'd', 'f'].includes(type);
   const contraction = ['buzulme', 's', 'p12', 'p32'].includes(type);
-  const shapes = !shielding && !contraction;
-  const selected = shapes ? 'sekiller' : shielding ? 'perdeleme' : 'buzulme';
+  const energy = type === 'enerji';
+  const shapes = !shielding && !contraction && !energy;
+  const selected = energy ? 'enerji' : shapes ? 'sekiller' : shielding ? 'perdeleme' : 'buzulme';
   const radial = section === 'radyal' || type === 'p32';
   const radialType = type === 'perdeleme' ? 'd' : type;
   main.innerHTML = `<div class="container page">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Orbital Laboratuvarı</span></div>
     <header class="page-head"><h1>Orbital Laboratuvarı</h1><p>Orbital biçimlerini keşfet, büzülmeyi ve perdelemeyi üç boyutlu modellerle incele.</p></header>
     <nav class="tabs" aria-label="Laboratuvar bölümleri">
-      ${[['sekiller','Orbital şekilleri'], ['buzulme','Büzülme'], ['perdeleme','Perdeleme']].map(([key, label]) =>
+      ${[['sekiller','Orbital şekilleri'], ['buzulme','Büzülme'], ['perdeleme','Perdeleme'], ['enerji','Orbital enerji diyagramı']].map(([key, label]) =>
         `<a href="#/laboratuvar${key === 'sekiller' ? '' : '/' + key}" ${key === selected ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
     </nav>
-    ${shapes ? shapesMarkup() : contractionMarkup(shielding) + radialComparisonMarkup(radialType, radial)}
-    <a class="button lesson-link" href="${shapes ? '#/atom' : shielding ? '#/ders/dolayli-etki' : '#/ders/dogrudan-etki'}">
-      ${shapes ? 'Orbitalleri bir atomda gör' : 'İlgili derse git'} <span aria-hidden="true">→</span>
+    ${energy ? energyMarkup() : shapes ? shapesMarkup() : contractionMarkup(shielding) + radialComparisonMarkup(radialType, radial)}
+    <a class="button lesson-link" href="${shapes ? '#/periyodik-tablolar' : energy ? '#/ders/grup-benzerligi' : shielding ? '#/ders/dolayli-etki' : '#/ders/dogrudan-etki'}">
+      ${shapes ? 'Periyodik tabloları incele' : 'İlgili derse git'} <span aria-hidden="true">→</span>
     </a>
   </div>`;
+  if (energy) return mountEnergy(main);
   const scene = main.querySelector('.contraction');
   if (shapes) return mountShapes(scene);
   mountRadialComparison(main);
@@ -133,22 +137,19 @@ function sourcePage() {
 }
 
 let cleanup;
-let atomView;
 let first = true;
+const navigation = { '': 'home', ders: 'home', laboratuvar: 'lab', 'periyodik-tablolar': 'periodic', veri: 'data' };
 function render() {
   if (location.hash && !location.hash.startsWith('#/')) return;
+  if (/^#\/atom(?:\/|$)/.test(location.hash)) history.replaceState(history.state, '', '#/laboratuvar');
+  const oldTable = location.hash.match(/^#\/veri\/(tablolar|bloklar)(?:\/([^/]+))?(?:\/|$)/);
+  if (oldTable) history.replaceState(history.state, '', periodicURL(oldTable[1] === 'bloklar' ? 'pyykko' : oldTable[2]));
   const [page, arg, id, other] = location.hash.slice(2).split('/');
-  if (page === 'atom' && atomView) {
-    atomView.select(arg);
-    return;
-  }
   const activeField = document.activeElement?.id;
   cleanup?.();
   cleanup = undefined;
-  atomView = undefined;
-  document.body.classList.toggle('atlas-active', page === 'atom');
   const index = lessons.findIndex((l) => l.id === arg);
-  const navKey = page === 'laboratuvar' ? 'lab' : page === 'veri' ? 'data' : page === 'atom' ? 'atom' : ['', 'ders'].includes(page) ? 'home' : '';
+  const navKey = navigation[page];
   document.querySelectorAll('[data-nav]').forEach((link) => {
     if (link.dataset.nav === navKey) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
@@ -156,12 +157,8 @@ function render() {
   if (!page) cleanup = home();
   else if (page === 'ders' && index >= 0) cleanup = lessonPage(index);
   else if (page === 'laboratuvar') cleanup = labPage(arg, id);
-  else if (page === 'atom') {
-    atomView = mountAtom(main);
-    atomView.select(arg);
-    cleanup = atomView.destroy;
-  }
-  else if (page === 'veri') mountData(main, arg, id, other);
+  else if (page === 'periyodik-tablolar') mountPeriodicTables(main, arg);
+  else if (page === 'veri') cleanup = mountData(main, arg, id, other);
   else if (page === 'kaynaklar') sourcePage();
   else main.innerHTML = '<div class="container not-found"><h1>Sayfa bulunamadı</h1><a href="#/">Konulara dön</a></div>';
   document.title = main.querySelector('h1').textContent + ' · Orbital Atlas';

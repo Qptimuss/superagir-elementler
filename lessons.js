@@ -2,6 +2,7 @@ export const sources = {
   iupac: ['IUPAC · Periyodik tablo', 'https://iupac.org/what-we-do/periodic-table-of-elements/'],
   nist: ['NIST ASD · Nötr atom verileri', 'https://physics.nist.gov/cgi-bin/ASD/ie.pl?at_num_out=on&el_name_out=on&sp_name_out=on&shells_out=on&spectra=H-Og+i&units=1&unc_out=on&biblio=on'],
   seaborg: ['Glenn T. Seaborg, 1969', 'https://doi.org/10.1021/ed046p626'],
+  janet: ['Eric Scerri, 2021 · Janet’in sol basamak tablosu', 'https://doi.org/10.1007/s40828-021-00157-8'],
   pyykko: ['Pekka Pyykkö, 2011 · Dirac–Fock', 'https://doi.org/10.1039/C0CP01575J'],
   dfs: ['Fricke ve Soff, 1977 · Dirac–Fock–Slater, Tablo I', 'https://kobra.uni-kassel.de/server/api/core/bitstreams/5794cd7d-b630-451c-bca6-29874414e6df/content#page=8'],
   review: ['Giuliani ve ark., 2019 · Oganesson and beyond', 'https://doi.org/10.1103/RevModPhys.91.011001'],
@@ -29,16 +30,17 @@ export const startingPoints = {
 
 export const lessons = [
   {
-    id: 'modeller', chapter: 0, title: 'Seaborg ve Pyykkö modelleri', icon: 'grid',
+    id: 'modeller', chapter: 0, title: 'Seaborg, Janet ve Pyykkö modelleri', icon: 'grid',
     intro: 'Periyodik tablonun nereye kadar uzanabileceği, elektronların hangi orbitalleri doldurduğuna bağlıdır.',
     sections: [
       ['Elektronlar nasıl gruplandırılır?', 'Elektronları önce kabuklara, sonra alt kabuklara ayırırız. Örneğin 2p’deki 2 kabuğu, p ise alt kabuk türünü gösterir. Bir alt kabuk bir veya daha fazla orbital içerir. Orbital, bir elektronun nerede bulunabileceğini hesaplamak için kullanılan bir modeldir. Her orbital en fazla iki elektron alır. Elektron dizilimi, bu gruplarda kaç elektron bulunduğunu yazar.'],
       ['İki genişletme önerisi', 'Periyodik tablonun satırlarına periyot, sütunlarına grup denir. s, p, d, f ve g blokları alt kabuklarla ilişkilidir. Seaborg, bilinen tablonun ötesinde 5g ve 6f alt kabuklarının dolacağı bir süperaktinit serisi önerdi. Pyykkö, atom ve iyon hesaplarından yararlanarak 172’ye kadar farklı bir yerleşim geliştirdi.'],
+      ['Janet’in sol basamak düzeni', 'Charles Janet, s bloğunu sağa yerleştirir ve helyumu berilyumun üzerine koyar. Aynı n + ℓ toplamına sahip alt kabuklar bir satırda yer alır.'],
     ],
-    visual: ['İki tablo, iki yaklaşım', ['Seaborg · Süperaktinit serisi', 'Pyykkö · Atom ve iyon hesapları', 'Ortak soru · Yeni element hangi gruba benzer?']],
+    visual: ['Periyodik tablonun üç düzeni', ['Seaborg · Süperaktinit serisi', 'Janet · Sol basamak düzeni', 'Pyykkö · Atom ve iyon hesapları']],
     detail: 'Pyykkö’nün şemasında 5g dizisi 121–138’e yerleşir, ancak serinin başındaki nötr atomların 8p₁/₂, 7d veya 6f orbitalleri dolu olabilir.',
     question: ['Bir elementin tablodaki bloğu, nötr atomun elektron dizilimini tek başına verir mi?', 'Yerleşim kuralı modele bağlıdır. Pyykkö bazı blok atamalarında iyon hesaplarını kullanır.'],
-    refs: ['seaborg', 'pyykko'], link: ['#/veri/bloklar', 'Blok şemasını aç'],
+    refs: ['seaborg', 'janet', 'pyykko'], link: ['#/periyodik-tablolar', 'Periyodik tabloları aç'],
   },
   {
     id: 'relativistik-etkiler', chapter: 0, title: 'Relativistik etkiler', icon: 'wave',
@@ -132,7 +134,7 @@ export const lessons = [
     visual: ['Pyykkö’nün önerdiği alt kabuklar', ['8. periyot · 8s, 5g, 8p₁/₂, 6f, 7d, 8p₃/₂', '9. periyot · 9s ve 9p₁/₂']],
     detail: 'Örneğin Z=121, Pyykkö’nün 5g dizisine yerleşir. Fricke ve Soff’un nötr temel hâl hesabı [Og] 8s² 8p₁/₂¹ verir.',
     question: ['Z=121’in 5g bloğuna konması nötr atomunda 5g elektronu olduğunu gösterir mi?', 'Blok bir model yerleşimidir. Nötr atom için ayrıca hesaplanan dizilimi kontrol et.'],
-    refs: ['pyykko', 'dfs'], link: ['#/veri/bloklar', '8. ve 9. periyotları aç'],
+    refs: ['pyykko', 'dfs'], link: ['#/periyodik-tablolar/pyykko', 'Pyykkö’nün tablosunu aç'],
   },
   {
     id: 'grup-benzerligi', chapter: 2, title: 'Grup benzerliği ve relativistik sapma', icon: 'compare',
