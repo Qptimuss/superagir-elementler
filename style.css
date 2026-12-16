@@ -236,10 +236,21 @@ html:has(.contraction-expanded) { overflow: hidden; }
 .contraction-range label { font-size: .89rem; font-weight: 700; }
 .contraction-range input { height: 32px; margin: 0; accent-color: var(--cloud-accent); }
 .contraction-range div { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+.fission-protons { position: relative; padding-right: 0; }
+.fission-protons output { position: absolute; right: 0; top: 0; font-variant-numeric: tabular-nums; }
+.fission-protons input { grid-column: 1 / -1; height: 28px; margin: 0; }
+.fission-legend { display: flex; flex-wrap: wrap; gap: 7px 12px; list-style: none; padding: 0; margin: 0; font-size: .85rem; }
+.fission-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.fission-legend i { width: 9px; height: 9px; border-radius: 50%; background: #d13c5a; }
+.fission-legend li + li i { background: #378bd3; }
+.fission-pairs { color: var(--muted); font-size: .88rem; }
+.fission-pairs strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.fission-camera-hint { position: absolute; bottom: 20px; left: 18px; color: #ded5f0; font-size: .8rem; pointer-events: none; }
 @media (max-width: 680px) {
   .contraction-grid { grid-template-columns: minmax(0, 1fr); }
   .contraction-readout { gap: 10px; }
   #contraction-camera-hint { bottom: 63px; left: 14px; }
+  .fission-camera-hint { bottom: 63px; left: 14px; }
   .contraction-controls [data-contraction-play] { width: 8.75rem; font-size: .85rem; }
   .contraction-controls [data-vibration] { width: 8.25rem; font-size: .85rem; }
   .contraction:is(:fullscreen, .contraction-expanded) {

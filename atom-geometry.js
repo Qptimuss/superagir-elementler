@@ -124,7 +124,7 @@ export function orbitalGeometry(degree, order, rings = degree >= 3 ? 42 : 34, po
   return { surface, points };
 }
 
-export function nucleusGeometry(protons, neutrons, unitSphere) {
+export function nucleusParticles(protons, neutrons) {
   const total = protons + neutrons;
   const limit = Math.ceil(Math.cbrt(total)) + 1;
   const cells = [];
@@ -145,18 +145,28 @@ export function nucleusGeometry(protons, neutrons, unitSphere) {
     const j = Math.floor(random() * (i + 1));
     [species[i], species[j]] = [species[j], species[i]];
   }
+  return {
+    radius: particleRadius / extent,
+    particles: cluster.map(({ point }, index) => ({
+      center: point.map((value, axis) => (value - center[axis]) / extent),
+      kind: species[index],
+    })),
+  };
+}
+
+export function nucleusGeometry(protons, neutrons, unitSphere) {
+  const { particles, radius } = nucleusParticles(protons, neutrons);
   const mesh = { proton: new Float32Array(protons * unitSphere.length), neutron: new Float32Array(neutrons * unitSphere.length) };
   const cursor = { proton: 0, neutron: 0 };
-  cluster.forEach(({ point }, index) => {
-    const kind = species[index];
+  for (const { center, kind } of particles) {
     const start = cursor[kind];
     for (let i = 0; i < unitSphere.length; i += 6) {
       for (let axis = 0; axis < 3; axis++) {
-        mesh[kind][start + i + axis] = (point[axis] - center[axis] + particleRadius * unitSphere[i + axis]) / extent;
+        mesh[kind][start + i + axis] = center[axis] + radius * unitSphere[i + axis];
         mesh[kind][start + i + axis + 3] = unitSphere[i + axis + 3];
       }
     }
     cursor[kind] += unitSphere.length;
-  });
+  }
   return mesh;
 }

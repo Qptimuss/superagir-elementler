@@ -105,6 +105,7 @@ export const lessons = [
     intro: 'Başarılı bir çarpışma, hayatta kalan bir çekirdek ve onu tanımlayan bir sinyal gerekir.',
     sections: [
       ['Çarpışmadan çekirdeğe', 'Pozitif yüklü iki çekirdek birbirini iter. Yaklaşsalar bile füzyonun gerçekleşmesi seyrektir. Oluşan uyarılmış çekirdek soğurken fisyonla parçalanabilir.'],
+      ['Çekirdek neden parçalanabilir?', 'Güçlü nükleer etkileşim birbirine yakın nükleonları bağlar. Çok sayıda proton arasındaki elektriksel itme çekirdeği şekil değiştirmeye daha yatkın hâle getirebilir. Çekirdek uzayıp iki parça arasında kalan ince bölge koptuğunda fisyon gerçekleşir. Fisyon olasılığı arttığında çekirdeğin bu yolla bozunma süresi kısalabilir.'],
       ['Bir atomu nasıl tanırız?', 'Az sayıdaki ürünün yarı ömrü kısa olabilir. Araştırmacılar ayırıcı ve algılayıcı kullanarak ürünün bozunmalarını kaydeder. Beklenen enerji ve zaman örüntüsü, bozunma zincirini tanımalarına yardımcı olur. Berkeley Lab ekibi bir deneyde 22 günde yalnızca iki livermoryum olayı bildirdi.'],
     ],
     visual: ['Nadir olayın izi', ['Çekirdekler yaklaşır', 'Füzyon olursa yeni çekirdek doğar', 'Hayatta kalırsa bozunma zinciri kaydedilir']],

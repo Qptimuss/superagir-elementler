@@ -5,6 +5,7 @@ import { angularComponents, nucleusGeometry, orbitalGeometry, subshells } from '
 import { isotopeMass } from '../atom-isotopes.js';
 import { nucleusStart, orbitalZoom, startZoom } from '../atom-scene.js';
 import { carbonCameraDistance } from '../carbon-scene.js';
+import { fissionLayout } from '../fission-scene.js';
 
 test('subshells preserve neutral electron counts and use the sourced f and g occupancies', () => {
   for (const { name, z, config } of elements) {
@@ -57,4 +58,14 @@ test('Carbon zoom continuously approaches the same centre through the nucleus sc
     distance = next;
   }
   assert.ok(carbonCameraDistance(nucleusStart) > 2 * carbonCameraDistance(87));
+});
+
+test('the fission model divides the nucleus without losing protons or neutrons', () => {
+  for (const protons of [90, 118, 125, 126]) {
+    const { particles, radius } = fissionLayout(protons, 176);
+    assert.equal(particles.filter(particle => particle.kind === 'proton').length, protons);
+    assert.equal(particles.filter(particle => particle.kind === 'neutron').length, 176);
+    assert.equal(particles.filter(particle => particle.direction === -1).length, Math.floor(particles.length / 2));
+    assert.ok(particles.every(particle => Math.hypot(...particle.target) + radius < 1));
+  }
 });

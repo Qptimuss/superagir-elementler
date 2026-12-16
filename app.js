@@ -1,9 +1,10 @@
-import { chapters, lessons, sources, startingPoints } from './lessons.js?v=18';
+import { chapters, lessons, sources, startingPoints } from './lessons.js?v=22';
 import { mountRadialComparison, radialComparisonMarkup } from './orbitals.js?v=9';
 import { mountData } from './data-view.js?v=21';
 import { mountShapes, shapesMarkup } from './orbital-shapes.js?v=9';
 import { lessonActivity, mountActivity } from './lesson-labs.js?v=9';
 import { contractionMarkup, mountContraction } from './contraction-view.js?v=9';
+import { fissionMarkup, mountFission } from './fission-view.js?v=22';
 import { mountPeriodicTables, periodicURL } from './periodic-tables.js?v=16';
 import { energyMarkup, mountEnergy } from './orbital-energy.js?v=17';
 
@@ -68,13 +69,14 @@ function lessonPage(index) {
   const l = lessons[index];
   const contraction = l.id === 'dogrudan-etki';
   const shielding = l.id === 'dolayli-etki';
+  const fission = l.id === 'uretim';
   const activity = lessonActivity(l.id);
   const content = activity || diagrams[l.diagram] || (l.visual?.[1]
     ? `<ol class="figure-steps">${l.visual[1].map(label => `<li>${label}</li>`).join('')}</ol>` : '');
   main.innerHTML = `<article class="page container">
     <div class="breadcrumbs"><a href="#/">Konular</a><span aria-hidden="true">/</span><span>Ders ${index + 1} / ${lessons.length}</span></div>
     <header class="page-head"><h1>${l.title}</h1><p>${l.intro}</p></header>
-    ${contraction || shielding ? contractionMarkup(shielding) : ''}
+    ${fission ? fissionMarkup() : contraction || shielding ? contractionMarkup(shielding) : ''}
     <div class="lesson-layout"><div class="lesson-copy">
       ${[startingPoints[l.id], ...l.sections].map(([title, copy]) => `<section><h2>${title}</h2><p>${copy}</p></section>`).join('')}
       <details class="plain-details"><summary>Biraz daha derine in</summary><p>${l.detail}</p></details>
@@ -92,6 +94,7 @@ function lessonPage(index) {
   </article>`;
   if (activity) mountActivity(main, l.id);
   if (contraction || shielding) return mountContraction(main.querySelector('.contraction'), shielding);
+  if (fission) return mountFission(main.querySelector('.fission'));
 }
 
 function labPage(type, section) {
